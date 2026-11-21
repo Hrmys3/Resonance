@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.playwright/
+coverage/
+playwright-report/
+test-results/
+/preview.png
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.openai/
