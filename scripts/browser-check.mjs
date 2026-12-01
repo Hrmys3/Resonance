@@ -1,3 +1,4 @@
+import { artifactPath } from './artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -12,7 +13,7 @@ page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
 });
 try {
-    await page.goto('http://localhost:5173/');
+    await page.goto('http://localhost:5173/legacy.html');
     await page.getByRole('button', { name: 'Click to enter', exact: true }).click();
     await page.waitForTimeout(16000);
     assert(await page.locator('body').evaluate((body) => body.classList.contains('entered')));
@@ -29,7 +30,7 @@ try {
         await page.getByRole('button', { name: 'Enable sound' }).getAttribute('aria-pressed'),
         'true',
     );
-    await page.screenshot({ path: 'preview.png', timeout: 120000 });
+    await page.screenshot({ path: artifactPath('screenshots', 'preview.png'), timeout: 120000 });
     await page.setViewportSize({ width: 800, height: 600 });
     await page.waitForTimeout(500);
     assert.equal(await page.locator('canvas').evaluate((c) => c.clientWidth), 800);

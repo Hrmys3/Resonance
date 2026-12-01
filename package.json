@@ -7,10 +7,11 @@
         "dev": "vite --host 0.0.0.0",
         "build": "tsc --noEmit && vite build",
         "preview": "vite preview --host 0.0.0.0",
-        "test": "node tests/audio.test.mjs && node tests/resonance.test.mjs",
+        "test": "node tests/audio.test.mjs && node tests/resonance.test.mjs && node tests/music.test.mjs && node tests/learning.test.mjs && node tests/challenge.test.mjs && node tests/growth.test.mjs && node tests/creation.test.mjs && node tests/quality.test.mjs && node tests/terrain.test.mjs",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "export:preview": "node scripts/export-preview.mjs"
+        "export:preview": "node scripts/export-preview.mjs",
+        "test:e2e": "node scripts/full-flow-check.mjs"
     },
     "dependencies": {
         "lil-gui": "^0.20.0",

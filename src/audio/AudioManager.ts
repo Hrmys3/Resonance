@@ -56,7 +56,7 @@ export class AudioManager {
         return this.mutedValue;
     }
 
-    async start(): Promise<void> {
+    async start(options: { atmosphere?: boolean } = {}): Promise<void> {
         if (!this.context) {
             this.context = new AudioContext({ latencyHint: 'interactive' });
             const context = this.context;
@@ -96,23 +96,132 @@ export class AudioManager {
             wet.gain.value = 0.2;
             this.reverb.connect(wet);
             wet.connect(this.input);
-            this.createAtmosphere();
+            if (options.atmosphere !== false) this.createAtmosphere();
         }
         if (this.context.state === 'suspended') await this.context.resume();
     }
 
     note(kind: SoundKind, index: number, position: Vector3, velocity = 0.7, bend = 0): void {
-        const context = this.context;
-        if (!context || context.state !== 'running' || !this.input || !this.reverb) return;
-        const now = context.currentTime;
-        // A voice budget bounds allocation without dropping simultaneous loop notes.
-        if (this.activeVoices >= 48) return;
-        const energy = clamp(velocity, 0.04, 1);
         const degree = clamp(Math.round(index) + Math.round(bend), -5, 14);
         this.recentNotes.push(((degree % 10) + 10) % 10);
         this.recentNotes.shift();
         const octave = kind === 'orb' ? 2 : kind === 'creature' ? 3 : 4;
-        const frequency = scaleFrequency(degree, octave);
+        this.synthesize(scaleFrequency(degree, octave), position, velocity, kind);
+    }
+
+    playNote(note: number, options: { position: Vector3; velocity?: number }): void {
+        if (!Number.isInteger(note) || note < 0 || note > 127) {
+            throw new RangeError('MIDI note must be an integer from 0 to 127.');
+        }
+        this.synthesize(
+            440 * 2 ** ((note - 69) / 12),
+            options.position,
+            options.velocity ?? 0.65,
+            'crystal',
+        );
+    }
+
+    playChord(
+        notes: readonly number[],
+        options: { positions: readonly Vector3[]; velocity?: number },
+    ): void {
+        if (notes.length !== options.positions.length)
+            throw new Error('Each note needs a spatial position.');
+        for (const note of notes) {
+            if (!Number.isInteger(note) || note < 0 || note > 127)
+                throw new RangeError('Invalid MIDI note.');
+        }
+        const when = this.context?.currentTime ?? 0;
+        notes.forEach((note, i) =>
+            this.synthesize(
+                440 * 2 ** ((note - 69) / 12),
+                options.positions[i],
+                options.velocity ?? 0.5,
+                'crystal',
+                when,
+            ),
+        );
+    }
+
+    playProgression(
+        chords: readonly { notes: readonly number[]; positions: readonly Vector3[] }[],
+        step = 1.6,
+    ): number[] {
+        if (
+            !Number.isFinite(step) ||
+            step < 0.5 ||
+            chords.length > 8 ||
+            chords.some(
+                (c) =>
+                    c.notes.length !== c.positions.length ||
+                    c.notes.length > 6 ||
+                    c.notes.some((n) => !Number.isInteger(n) || n < 0 || n > 127),
+            )
+        ) {
+            throw new RangeError('Invalid progression schedule.');
+        }
+        if (!this.ready) return [];
+        const start = this.currentTime + 0.04;
+        return chords.map((chord, index) => {
+            const when = start + index * step;
+            chord.notes.forEach((note, voice) =>
+                this.synthesize(
+                    440 * 2 ** ((note - 69) / 12),
+                    chord.positions[voice],
+                    0.5,
+                    'crystal',
+                    when,
+                ),
+            );
+            return when;
+        });
+    }
+
+    get currentTime(): number {
+        return this.context?.currentTime ?? 0;
+    }
+
+    playScale(
+        notes: readonly number[],
+        options: { positions: readonly Vector3[]; step?: number },
+    ): number[] {
+        const step = options.step ?? 0.55;
+        if (
+            notes.length !== options.positions.length ||
+            notes.length > 16 ||
+            !Number.isFinite(step) ||
+            step < 0.1
+        )
+            throw new RangeError('Invalid scale schedule.');
+        if (notes.some((note) => !Number.isInteger(note) || note < 0 || note > 127))
+            throw new RangeError('Invalid MIDI note.');
+        if (!this.ready) return [];
+        const start = this.currentTime + 0.04;
+        return notes.map((note, i) => {
+            const when = start + i * step;
+            this.synthesize(
+                440 * 2 ** ((note - 69) / 12),
+                options.positions[i],
+                0.5,
+                'crystal',
+                when,
+            );
+            return when;
+        });
+    }
+
+    private synthesize(
+        frequency: number,
+        position: Vector3,
+        velocity: number,
+        kind: SoundKind,
+        when?: number,
+    ): void {
+        const context = this.context;
+        if (!context || context.state !== 'running' || !this.input || !this.reverb) return;
+        if (this.activeVoices >= 48) return;
+        const now = when ?? context.currentTime;
+        const energy = clamp(velocity, 0.04, 1);
         const duration =
             kind === 'plant' ? 2.5 : kind === 'crystal' ? 2.1 : kind === 'orb' ? 0.55 : 0.7;
 

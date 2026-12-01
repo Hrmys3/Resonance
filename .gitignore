@@ -1,15 +1,31 @@
-node_modules/
-dist/
-.playwright/
-coverage/
-playwright-report/
-test-results/
+# Dependencies and production builds
+/node_modules/
+/dist/
+
+# Generated previews, screenshots, traces and reports
+/artifacts/
+/Resonance.html
+/*-preview.png
 /preview.png
+/coverage/
+/playwright-report/
+/test-results/
+/.playwright/
+
+# Local tools and caches
+/.openai/
+/.vite/
 *.log
 *.tsbuildinfo
+
+# Local configuration
 .env
 .env.*
 !.env.example
+
+# Editor and operating system files
 .DS_Store
 Thumbs.db
-.openai/
+*.swp
+*.swo
+*~

@@ -314,3 +314,105 @@ test('listener follows the camera, and leaving the tab pauses playback', async (
     for (const listener of listeners.get('visibilitychange')) listener();
     assert.equal(context.state, 'running');
 });
+
+test('MIDI teaching voices preserve Eb and E and can start without a drone', async () => {
+    const audio = new AudioManager();
+    await audio.start({ atmosphere: false });
+    const context = latest();
+    assert.equal(context.nodes.filter((n) => n.kind === 'oscillator').length, 0);
+    const position = { x: 2, y: 3, z: -1 };
+    for (const note of [60, 63, 64, 67]) {
+        const before = context.nodes.length;
+        audio.playNote(note, { position });
+        const oscillators = context.nodes.slice(before).filter((n) => n.kind === 'oscillator');
+        assert.equal(oscillators[0].frequency.value, 440 * 2 ** ((note - 69) / 12));
+    }
+    assert.throws(() => audio.playNote(128, { position }), RangeError);
+});
+
+test('chord MIDI voices share a start time and retain all three pitches', async () => {
+    const audio = new AudioManager();
+    await audio.start({ atmosphere: false });
+    const context = latest();
+    context.currentTime = 4;
+    const positions = [
+        { x: -3, y: 1, z: 1 },
+        { x: 0, y: 2.8, z: -2 },
+        { x: 3, y: 4.15, z: 1 },
+    ];
+    for (const chord of [
+        [60, 64, 67],
+        [60, 63, 67],
+    ]) {
+        const before = context.nodes.length;
+        audio.playChord(chord, { positions });
+        const oscillators = context.nodes.slice(before).filter((n) => n.kind === 'oscillator');
+        assert.equal(oscillators.length, 9);
+        chord.forEach((note, i) =>
+            assert.equal(oscillators[i * 3].frequency.value, 440 * 2 ** ((note - 69) / 12)),
+        );
+        oscillators.forEach((oscillator) => assert.deepEqual(oscillator.starts, [4]));
+    }
+    const before = context.nodes.length;
+    assert.throws(() => audio.playChord([60, 128, 67], { positions }), RangeError);
+    assert.equal(context.nodes.length, before, 'invalid chords cannot partially sound');
+});
+
+test('scale notes schedule on audio time in order and reset cancels future notes', async () => {
+    const audio = new AudioManager();
+    await audio.start({ atmosphere: false });
+    const context = latest();
+    context.currentTime = 10;
+    const notes = [60, 62, 64, 65, 67, 69, 71, 72];
+    const positions = notes.map((_, i) => ({ x: i, y: i, z: 0 }));
+    const before = context.nodes.length;
+    const times = audio.playScale(notes, { positions, step: 0.5 });
+    const oscillators = context.nodes.slice(before).filter((n) => n.kind === 'oscillator');
+    notes.forEach((note, i) => {
+        assert.equal(times[i], 10.04 + i * 0.5);
+        assert.deepEqual(oscillators[i * 3].starts, [times[i]]);
+        assert.equal(oscillators[i * 3].frequency.value, 440 * 2 ** ((note - 69) / 12));
+    });
+    audio.reset();
+    oscillators.forEach((node) => assert.equal(node.stops.at(-1), 10.15));
+    assert.throws(
+        () => audio.playScale([60, 128], { positions: positions.slice(0, 2) }),
+        RangeError,
+    );
+});
+
+test('progression schedules simultaneous triads on the audio clock and cancels future voices', async () => {
+    const audio = new AudioManager();
+    await audio.start({ atmosphere: false });
+    const context = latest();
+    context.currentTime = 5;
+    const chords = [
+        [60, 64, 67],
+        [67, 71, 74],
+        [69, 72, 76],
+        [65, 69, 72],
+    ].map((notes) => ({
+        notes,
+        positions: notes.map((_, i) => ({ x: i, y: 0, z: 0 })),
+    }));
+    const before = context.nodes.length;
+    const times = audio.playProgression(chords);
+    const oscillators = context.nodes.slice(before).filter((n) => n.kind === 'oscillator');
+    chords.forEach((chord, i) =>
+        chord.notes.forEach((note, j) => {
+            const osc = oscillators[i * 9 + j * 3];
+            assert.deepEqual(osc.starts, [5.04 + i * 1.6]);
+            assert.equal(osc.frequency.value, 440 * 2 ** ((note - 69) / 12));
+            assert.equal(times[i], osc.starts[0]);
+        }),
+    );
+    audio.reset();
+    oscillators.forEach((osc) => assert.equal(osc.stops.at(-1), 5.15));
+    const count = context.nodes.length;
+    assert.throws(
+        () =>
+            audio.playProgression([...chords, { notes: [128], positions: [{ x: 0, y: 0, z: 0 }] }]),
+        RangeError,
+    );
+    assert.equal(context.nodes.length, count);
+});

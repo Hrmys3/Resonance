@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AudioManager } from './audio/AudioManager';
-import { energyMaterial } from './materials/EnergyMaterial';
-import { ParticleSystem } from './particles/ParticleSystem';
+import { AudioManager } from '../../../src/audio/AudioManager';
+import { energyMaterial } from '../../../src/materials/EnergyMaterial';
+import { ParticleSystem } from '../../../src/particles/ParticleSystem';
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#03060e');
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);

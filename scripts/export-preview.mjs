@@ -1,3 +1,4 @@
+import { artifactPath } from './artifact-path.mjs';
 // Portable, single-file preview. The regular production pipeline remains Vite.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +33,7 @@ for (const file of modules) {
     const relative = path.relative(path.join(root, 'src'), file).replaceAll(path.sep, '/');
     let source = fs
         .readFileSync(file, 'utf8')
-        .replace(/import\s+['"]\.\/style\.css['"];?/g, '')
+        .replace(/import\s+['"]\.\/(?:style|interval)\.css['"];?/g, '')
         .replaceAll('import.meta.env.DEV', 'false');
     source = source.replace(
         /(from\s*|import\s*\()(['"])(\.[^'"]+)\2/g,
@@ -65,15 +66,14 @@ if (errors) throw new Error(`${errors} TypeScript syntax errors`);
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 html = html.replace(
     '</head>',
-    `<style>${fs.readFileSync(path.join(root, 'src/style.css'), 'utf8')}</style></head>`,
+    `<style>${fs.readFileSync(path.join(root, 'src/interval.css'), 'utf8')}</style></head>`,
 );
 html = html.replace(
-    '<script type="module" src="/src/main.ts"></script>',
-    `<script type="importmap">${JSON.stringify({ imports })}</script><script type="module">import('resonance/main').catch(error=>{console.error(error);document.getElementById('app').innerHTML='<section class="error"><h1>RESONANCE</h1><p>The preview needs an internet connection to load Three.js. Reconnect and reload, or run the Vite project locally.</p></section>';});</script>`,
+    '<script type="module" src="/src/harmony.ts"></script>',
+    `<script type="importmap">${JSON.stringify({ imports })}</script><script type="module">import('resonance/harmony').catch(error=>{console.error(error);document.getElementById('app').innerHTML='<section class="error"><h1>RESONANCE</h1><p>The preview needs an internet connection to load Three.js. Reconnect and reload, or run the Vite project locally.</p></section>';});</script>`,
 );
-fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(root, 'dist/index.html'), html);
-fs.writeFileSync(path.join(root, 'Resonance.html'), html);
+const output = artifactPath('exports', 'Resonance.html');
+fs.writeFileSync(output, html);
 console.log(
-    `Exported ${modules.length} modules, 0 syntax diagnostics. Resonance.html uses pinned CDN dependencies.`,
+    `Exported ${modules.length} modules, 0 syntax diagnostics. ${output} uses pinned CDN dependencies.`,
 );

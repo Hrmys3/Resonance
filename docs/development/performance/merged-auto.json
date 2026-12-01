@@ -1,0 +1,23 @@
+{
+    "renderer": "Chromium SwiftShader",
+    "automatic": true,
+    "samples": [
+        {
+            "viewport": "1100x800",
+            "buffer": "660x480",
+            "drawCalls": 60,
+            "triangles": 6034,
+            "fps": 20.226082657257788,
+            "p95Ms": 83.39999999999782
+        },
+        {
+            "viewport": "1920x1080",
+            "buffer": "1152x648",
+            "drawCalls": 60,
+            "triangles": 6034,
+            "fps": 13.746544271509908,
+            "p95Ms": 116.80000000000291
+        }
+    ],
+    "errors": []
+}
