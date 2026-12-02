@@ -85,3 +85,53 @@ footer {
 #creation-panel button {
     margin-top: 5px;
 }
+
+#world-dialogue {
+    position: fixed;
+    z-index: 8;
+    padding: 16px;
+    border: 1px solid #8bd9c864;
+    border-radius: 16px;
+    background: #10232ed6;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 30px #0005;
+    max-height: 55vh;
+    overflow-y: auto;
+}
+#dialogue-text {
+    white-space: pre-line;
+    min-height: 3em;
+    line-height: 1.7;
+    margin: 0 0 12px;
+}
+#dialogue-hint {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0;
+    line-height: 1.6;
+}
+#dialogue-actions button,
+#dialogue-actions a {
+    margin-top: 8px;
+    display: inline-block;
+}
+#dialogue-actions [hidden] {
+    display: none !important;
+}
+#dialogue-actions > section {
+    position: static !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    max-width: none !important;
+}
+#dialogue-actions > section h2,
+#dialogue-actions > section p {
+    display: none;
+}
+.world-dialogue-active header h1,
+.world-dialogue-active header p,
+.world-dialogue-active header small,
+.world-dialogue-active footer {
+    display: none;
+}

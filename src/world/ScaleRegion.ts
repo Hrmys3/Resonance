@@ -51,6 +51,7 @@ export class ScaleRegion {
         );
         scene.add(this.line);
         this.panel = document.createElement('section');
+        this.panel.id = 'scale-panel';
         this.panel.style.cssText =
             'position:absolute;right:24px;top:24px;max-width:300px;padding:16px;background:#10232eed;z-index:5;border:1px solid #34505c;border-radius:8px';
         this.panel.innerHTML =
@@ -64,6 +65,10 @@ export class ScaleRegion {
             .addEventListener('click', () => this.onChords?.());
         this.panel.querySelector('#scale-stop')!.addEventListener('click', () => this.stop());
     }
+    get teachingTarget() {
+        return (this.notes.find((n) => !this.touched.has(n.note)) ?? this.notes[0]).position;
+    }
+
     close() {
         this.stop();
         this.active = false;

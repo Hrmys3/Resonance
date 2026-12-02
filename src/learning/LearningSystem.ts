@@ -66,7 +66,7 @@ export const steps: readonly LessonStep[] = [
         id: 'major-triad',
         lesson: 'triads',
         title: 'C Major · C–E–G',
-        text: '点击“重听结构”。根音、三音与五音一起发声，三条音程边构成大三和弦。',
+        text: '按 Space 重听结构。根音、三音与五音一起发声，三条音程边构成大三和弦。',
         accepts: (e) => e.kind === 'play' && e.third === 64,
     },
     {

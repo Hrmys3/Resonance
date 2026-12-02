@@ -102,6 +102,10 @@ export class ChordRegion {
         );
     }
 
+    get teachingTarget() {
+        return this.notes[this.selected * 3 + 1].position;
+    }
+
     get inspecting() {
         return this.active && !this.panel.hidden;
     }

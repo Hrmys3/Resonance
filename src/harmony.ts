@@ -1,3 +1,4 @@
+import { WorldDialogue } from './ui/WorldDialogue';
 import { ChapterUI, type Chapter } from './ui/ChapterUI';
 import { RenderQuality } from './core/RenderQuality';
 import { CreationWorld } from './creation/CreationWorld';
@@ -265,6 +266,7 @@ if (learning) {
 function setupChallenge() {
     if (!challenge) return;
     challenge.start();
+    document.querySelector<HTMLButtonElement>('#submit')!.disabled = !enabled;
     selectedIndex = 1;
     const initial = challenge.id === 'interval' ? [60, 62, 67] : [60, 62, 65];
     notes.forEach((node, i) => {
@@ -276,7 +278,7 @@ function setupChallenge() {
         challenge.id === 'interval' ? '在 C4 上构建纯五度。' : '构建 C Major。';
     document.querySelector('header p')!.textContent =
         challenge.id === 'interval'
-            ? '拖动中央晶体，再验证结构。提示：纯五度相距 7 个半音。'
+            ? '沿箭头拖动中央晶体，构建纯五度。相距 7 个半音时，连接会自动稳定。'
             : '点击选择晶体，再上下拖动或用 ↑ ↓ 调音。候选音：C、D、Eb、E、F、G、A。提示：根音 + 大三度 + 纯五度。';
     document.querySelector('#feedback')!.textContent = '';
     document.querySelector<HTMLButtonElement>('#next-challenge')!.hidden = true;
@@ -294,6 +296,7 @@ if (challenge || sliceMode) {
             : '再听听、试试看。你可以继续移动晶体，保留现在的尝试。';
         replay();
         if (result) {
+            document.querySelector<HTMLButtonElement>('#submit')!.disabled = true;
             if (firstSuccess) {
                 growth.unlockStage(
                     challenge.id === 'interval'
@@ -412,7 +415,15 @@ function change(note: number) {
     notes[index].entity.basePosition.y = 1 + (next - 60) * 0.45;
     notes[index].entity.group.position.copy(notes[index].entity.basePosition);
     relationship();
-    replay();
+    if (
+        challenge &&
+        !challenge.completed &&
+        challenge.validate(notes.slice(0, challenge.id === 'interval' ? 2 : 3).map((n) => n.note))
+    ) {
+        activate('submit');
+    } else {
+        replay();
+    }
     lessonEvent({ kind: 'move', note: next });
 }
 relationship();
@@ -677,6 +688,45 @@ function label(id: string, position: THREE.Vector3) {
     element.style.left = `${((projected.x + 1) * innerWidth) / 2}px`;
     element.style.top = `${((1 - projected.y) * innerHeight) / 2}px`;
 }
+function activate(id: string) {
+    const element = document.getElementById(id) as HTMLButtonElement | null;
+    if (!element || element.closest('[hidden]') || element.disabled) return false;
+    element.click();
+    return true;
+}
+const dialogue =
+    learningMode || challengeMode
+        ? new WorldDialogue(scene, (key) => {
+              if (key === 'e' || key === 'enter') {
+                  if (!enabled) {
+                      activate('enter');
+                      return;
+                  }
+                  if (chapter() === 'scale') {
+                      activate('scale-chords');
+                      return;
+                  }
+                  if (chapter() === 'chords') {
+                      activate('chord-path');
+                      return;
+                  }
+                  activate('continue');
+              } else if (key === ' ') {
+                  if (!enabled) return;
+                  if (chapter() === 'scale') activate('scale-up');
+                  else if (chapter() === 'chords') activate('chord-play');
+                  else if (chapter() === 'path') activate('path-replay');
+                  else activate(challenge && !challenge.completed ? 'target' : 'replay');
+              } else if (key === 'f' && chapter() === 'chords') activate('chord-toggle');
+              else if (key === 'c' && enabled) {
+                  if (chapter() === 'path') activate('path-challenge');
+                  else if (earlyChapter()) {
+                      if (activate('next-challenge') || activate('challenge-link')) return;
+                      if (challenge && !challenge.completed) setupChallenge();
+                  }
+              }
+          })
+        : undefined;
 let previous = performance.now();
 let time = 0;
 function frame(now: number) {
@@ -769,6 +819,58 @@ function frame(now: number) {
         continueLesson: !challenge && learning?.step?.id === 'intervals-complete',
         challengeLink: !challenge && !!learning?.complete,
     });
+    if (dialogue) {
+        const current = chapter();
+        const teaching = ['lesson', 'challenge', 'scale', 'chords', 'path'].includes(current);
+        let anchor = notes[1].position.clone();
+        let destination: THREE.Vector3 | undefined;
+        if (current === 'scale') anchor.copy(scaleRegion!.teachingTarget);
+        else if (current === 'chords') anchor.copy(chordRegion!.teachingTarget);
+        else if (current === 'path') anchor.copy(chordRegion!.path.target);
+        else {
+            const step = learning?.step?.id;
+            const targets: Record<string, number> = {
+                'major-third': 64,
+                fifth: 67,
+                'minor-third': 63,
+                'minor-triad': 63,
+                compare: 64,
+            };
+            let index = step === 'root' ? 0 : step === 'discover-fifth' ? 2 : 1;
+            let target = targets[step ?? ''];
+            if (challenge && !challenge.completed) {
+                const expected = challenge.id === 'interval' ? [60, 67] : [60, 64, 67];
+                index = expected.findIndex((pitch, i) => notes[i].note !== pitch);
+                if (index < 0) index = 1;
+                target = expected[index];
+            }
+            anchor.copy(notes[index].position);
+            if (target !== undefined && target !== notes[index].note)
+                destination = anchor
+                    .clone()
+                    .add(new THREE.Vector3(0, (target - notes[index].note) * 0.45, 0));
+        }
+        if (current === 'challenge' && challenge?.completed && challenge.id === 'chord') {
+            anchor.copy(growingRegion!.musical.position);
+            destination = undefined;
+        }
+        const objects =
+            current === 'scale'
+                ? scaleRegion!.notes
+                : current === 'chords' || current === 'path'
+                  ? chordRegion!.notes
+                  : [...notes, ...(growingRegion?.interactive ? [growingRegion.musical] : [])];
+        dialogue.update(
+            dt,
+            time,
+            camera,
+            controls,
+            teaching,
+            anchor,
+            destination,
+            objects.map((object) => object.position),
+        );
+    }
     audio.updateListener(camera);
     particles.update(dt);
     renderer.render(scene, camera);

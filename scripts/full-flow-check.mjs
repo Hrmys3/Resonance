@@ -1,7 +1,7 @@
 import { artifactPath } from './artifact-path.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 
 const output = process.env.RESONANCE_REPORT_DIR || artifactPath('full-flow');
 fs.mkdirSync(output, { recursive: true });
@@ -65,7 +65,7 @@ async function button(name) {
     await page.getByRole('button', { name, exact: true }).click();
 }
 async function title(pattern) {
-    assert.match(await page.locator('h1').textContent(), pattern);
+    await expect(page.locator('h1')).toHaveText(pattern);
 }
 async function keys(key, count) {
     await page.locator('canvas').focus();
@@ -84,10 +84,29 @@ async function point(selector, radial = false) {
     else
         for (let offset = 10; offset < 90; offset += 5)
             candidates.push([x, box.y + box.height + offset]);
+    const hits = [];
     for (const [px, py] of candidates) {
         await page.mouse.move(px, py);
-        if (await page.locator('canvas').evaluate((c) => c.style.cursor === 'pointer'))
-            return [px, py];
+        await page.waitForTimeout(90);
+        if (
+            !(await page.evaluate(
+                ([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS',
+                [px, py],
+            ))
+        )
+            continue;
+        if (await page.locator('canvas').evaluate((c) => c.style.cursor === 'pointer')) {
+            if (radial) return [px, py];
+            hits.push([px, py]);
+        } else if (hits.length) break;
+    }
+    if (hits.length) {
+        const center = hits[Math.floor(hits.length / 2)];
+        const current = await page.locator(selector).boundingBox();
+        center[0] += current.x + current.width / 2 - x;
+        center[1] += current.y - box.y;
+        await page.mouse.move(...center);
+        return center;
     }
     throw Error(`No interactive object under ${selector}`);
 }
@@ -146,10 +165,28 @@ try {
         0,
         'no audio before user gesture',
     );
-    await button('开始聆听');
+    await page.waitForFunction(
+        () => document.querySelector('#dialogue-text')?.textContent.length > 0,
+    );
+    const partial = await page.locator('#dialogue-text').textContent();
+    await page.keyboard.press('e');
+    const complete = await page.locator('#dialogue-text').textContent();
+    assert.ok(complete.includes('晶体'));
+    assert.ok(complete.length > partial.length, 'first E reveals the remaining text');
+    assert.equal(
+        await page.evaluate(() => window.__audioProbe.contexts.length),
+        0,
+        'revealing text must not start the next action',
+    );
+    await page.keyboard.press('Enter');
     await page.waitForTimeout(900);
     assert.equal(await page.evaluate(() => window.__audioProbe.contexts[0].state), 'running');
     await title(/触碰/);
+    await page.keyboard.press('e');
+    await page.keyboard.press('Enter');
+    await title(/触碰/);
+    assert.equal(await page.locator('header h1').isVisible(), false);
+    assert.equal(await page.locator('#world-dialogue').isVisible(), true);
     const initialCanvas = await page.locator('canvas').elementHandle();
     passed('Fresh production homepage and gesture-unlocked audio');
     await button('重听结构');
@@ -183,7 +220,8 @@ try {
     await title(/小三度/);
     await keys('ArrowDown', 4);
     await title(/三种距离/);
-    await button('连接第三个音');
+    await page.keyboard.press('e');
+    await page.keyboard.press('Enter');
     await page.waitForTimeout(1800);
     await touch('#fifth-label');
     await title(/C Major/);
@@ -199,16 +237,17 @@ try {
         ),
         ['intervals', 'triads'],
     );
+    await page.screenshot({ path: `${output}/lesson.png` });
     passed('Discovery, actual pitch drag, M3/m3/P5 and major/minor lessons');
-    await page.getByRole('link', { name: '试试构建挑战' }).click();
+    await page.keyboard.press('c');
     await button('验证结构');
     assert.match(await page.locator('#feedback').textContent(), /再听/);
     await button('听目标');
     await keys('ArrowUp', 5);
-    await button('验证结构');
+    await stored('resonance-challenges-v2', JSON.stringify(['interval']));
     assert.match(await page.locator('#feedback').textContent(), /已形成/);
     await page.waitForTimeout(4500);
-    await button('构建 C Major');
+    await page.keyboard.press('c');
     await button('验证结构');
     assert.match(await page.locator('#feedback').textContent(), /再听/);
     await keys('ArrowUp', 2);
@@ -218,7 +257,7 @@ try {
         document.querySelector('#fifth-label').textContent.includes('已选中'),
     );
     await keys('ArrowUp', 1);
-    await button('验证结构');
+    await stored('resonance-challenges-v2', JSON.stringify(['interval', 'chord']));
     assert.deepEqual(
         await page.evaluate(() => JSON.parse(localStorage.getItem('resonance-challenges-v2'))),
         ['interval', 'chord'],
@@ -228,6 +267,7 @@ try {
     await touch('#scale-entry');
     await page.waitForTimeout(4500);
     await cleanChapter('scale');
+    await page.screenshot({ path: `${output}/scale.png` });
     await button('上行试听');
     await page.waitForTimeout(4600);
     await button('下行试听');
@@ -248,10 +288,10 @@ try {
     ]) {
         await touch(`[data-chord-note="${degree}-0"]`);
         assert.ok((await page.locator('#chord-name').textContent()).includes(name));
-        await button('拆开');
+        await page.keyboard.press('f');
         await page.waitForTimeout(1000);
         for (const voice of [0, 1, 2]) await touch(`[data-chord-note="${degree}-${voice}"]`);
-        await button('组合');
+        await page.keyboard.press('f');
         await page.waitForTimeout(1000);
     }
     await stored('resonance-chords-v2', 'complete');
@@ -268,15 +308,15 @@ try {
     await cleanChapter('chords');
     await button('探索音乐路径');
     await cleanChapter('path');
-    await button('重听进行');
+    await page.keyboard.press('Space');
     await page.waitForFunction(
         () => document.querySelector('#path-panel').dataset.station === 'IV',
     );
     assert.equal(await page.evaluate(() => localStorage.getItem('resonance-progression-v2')), null);
-    await button('开始顺序挑战');
+    await page.keyboard.press('c');
     await touch('[data-chord-note="IV-0"]');
     assert.match(await page.locator('#path-status').textContent(), /再试/);
-    await button('开始顺序挑战');
+    await page.keyboard.press('c');
     await page.keyboard.down('w');
     await stored('resonance-progression-v2', 'complete');
     await page.keyboard.up('w');
