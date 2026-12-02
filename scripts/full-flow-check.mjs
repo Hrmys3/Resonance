@@ -151,6 +151,8 @@ async function openSaved() {
     await button('开始聆听');
     await button('继续探索');
     await button('自由创作');
+    if (await page.getByRole('button', { name: '切换到手动种音', exact: true }).isVisible())
+        await button('切换到手动种音');
     await page.waitForTimeout(1800);
 }
 try {
@@ -340,6 +342,8 @@ try {
     assert.ok((await page.evaluate(() => window.__audioProbe.voices.length)) > voices);
     passed('Path challenge, W movement, animated planet closure and playable surface');
     await button('自由创作');
+    if (await page.getByRole('button', { name: '切换到手动种音', exact: true }).isVisible())
+        await button('切换到手动种音');
     await page.waitForTimeout(1500);
     for (const [pitch, x, y] of [
         [60, 420, 400],
@@ -403,6 +407,8 @@ try {
     await button('返回探索');
     await cleanChapter('planet');
     await button('自由创作');
+    if (await page.getByRole('button', { name: '切换到手动种音', exact: true }).isVisible())
+        await button('切换到手动种音');
     await cleanChapter('creation');
     passed('Six planted notes, two chords, composition playback/stop, mute and save');
     await page.reload();

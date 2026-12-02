@@ -142,3 +142,14 @@ test('pitch edits persist invalidated chord and sequence cleanup', () => {
     assert.equal(restored.chords.length, 0);
     assert.equal(restored.sequence.length, 0);
 });
+
+test('diminished triads survive composition save and restore', () => {
+    const model = new Composition();
+    const ids = [59, 62, 65].map((pitch) => model.add(pitch, [10, 0, 0]).id);
+    const chord = model.combine(ids);
+    model.append(chord.id);
+    const restored = new Composition();
+    assert.equal(restored.restore(model.snapshot()), true);
+    assert.equal(restored.identify(ids).type, 'diminished');
+    assert.deepEqual(restored.sequence, [chord.id]);
+});

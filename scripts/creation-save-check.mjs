@@ -42,6 +42,7 @@ try {
     await page.getByRole('button', { name: '开始聆听' }).click();
     await page.getByRole('button', { name: '继续探索' }).click();
     await page.getByRole('button', { name: '自由创作', exact: true }).click();
+    await page.getByRole('button', { name: '切换到手动种音', exact: true }).click();
     await page.waitForTimeout(1500);
     assert.equal(await page.locator('canvas').getAttribute('data-stage'), 'CREATION');
     for (const [pitch, x, y] of [
@@ -78,6 +79,7 @@ try {
     await page.getByRole('button', { name: '开始聆听' }).click();
     await page.getByRole('button', { name: '继续探索' }).click();
     await page.getByRole('button', { name: '自由创作', exact: true }).click();
+    await page.getByRole('button', { name: '切换到手动种音', exact: true }).click();
     await page.waitForTimeout(1800);
     assert.equal(await page.locator('[data-creation-note]').count(), 6);
     assert.equal(await page.locator('#creation-panel').getAttribute('data-chords'), '2');
@@ -131,6 +133,7 @@ try {
     assert.equal(await page.locator('#creation-panel').getAttribute('data-notes'), '6');
     await page.getByRole('button', { name: '返回探索' }).click();
     await page.getByRole('button', { name: '自由创作', exact: true }).click();
+    await page.getByRole('button', { name: '切换到手动种音', exact: true }).click();
     assert.equal(await page.locator('#creation-panel').getAttribute('data-notes'), '6');
     await page.getByRole('button', { name: '清空作品' }).click();
     assert.equal(await page.locator('[data-creation-note]').count(), 0);
@@ -144,12 +147,14 @@ try {
     await page.getByRole('button', { name: '开始聆听' }).click();
     await page.getByRole('button', { name: '继续探索' }).click();
     await page.getByRole('button', { name: '自由创作', exact: true }).click();
+    await page.getByRole('button', { name: '切换到手动种音', exact: true }).click();
     assert.equal(await page.locator('[data-creation-note]').count(), 0);
     await page.evaluate(() => localStorage.setItem('resonance-composition-v1', '{broken'));
     await page.reload();
     await page.getByRole('button', { name: '开始聆听' }).click();
     await page.getByRole('button', { name: '继续探索' }).click();
     await page.getByRole('button', { name: '自由创作', exact: true }).click();
+    await page.getByRole('button', { name: '切换到手动种音', exact: true }).click();
     assert.equal(await page.locator('[data-creation-note]').count(), 0);
     assert.ok((await page.locator('#creation-save').textContent()).includes('无法读取'));
     await page.evaluate(() => {

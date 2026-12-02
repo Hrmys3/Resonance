@@ -46,7 +46,7 @@ export class Composition {
 
     combine(ids: number[]) {
         if (ids.length !== 3 || new Set(ids).size !== 3 || !this.identify(ids)) {
-            throw new Error('请选择三个音组成大三和弦或小三和弦，例如 C E G。');
+            throw new Error('请选择三个音组成大、小或减三和弦，例如 C E G。');
         }
         const existing = this.chords.find((c) => c.notes.every((id) => ids.includes(id)));
         if (existing) return existing;

@@ -1,3 +1,4 @@
+import { ModalExplorer } from './ModalExplorer';
 import * as THREE from 'three';
 import { Composition, type CompositionNote } from './Composition';
 import { CompositionStore } from './CompositionStore';
@@ -10,6 +11,7 @@ import { PlanetFormation } from '../world/PlanetFormation';
 
 export class CreationWorld {
     active = false;
+    private explorer: ModalExplorer;
     readonly model = new Composition();
     private store = new CompositionStore();
     private restored = false;
@@ -43,6 +45,35 @@ export class CreationWorld {
         private particles: ParticleSystem,
         private onOpen: () => void,
     ) {
+        this.explorer = new ModalExplorer(
+            scene,
+            planet.center,
+            audio,
+            particles,
+            (pitches, positions) => {
+                if (this.model.notes.length > 13 || this.model.chords.length >= 8)
+                    throw new Error('空间不足：保留和弦需要三个音符位置和一个和弦位置。');
+                const notes = pitches.map((pitch, i) =>
+                    this.model.add(
+                        pitch,
+                        positions[i]
+                            .clone()
+                            .sub(planet.center)
+                            .normalize()
+                            .multiplyScalar(10)
+                            .add(planet.center)
+                            .toArray() as [number, number, number],
+                    ),
+                );
+                notes.forEach((note) => this.createNode(note));
+                const chord = this.model.combine(notes.map((note) => note.id));
+                this.rebuild();
+                this.chordSelect.value = String(chord.id);
+                this.save();
+                this.panel.dataset.notes = String(this.model.notes.length);
+                this.status('和弦已保留。可以点击“加入序列”连接到作品中。');
+            },
+        );
         scene.add(this.decorations);
         this.entry = document.createElement('button');
         this.entry.id = 'creation-entry';
@@ -55,7 +86,7 @@ export class CreationWorld {
         this.panel.style.cssText =
             'position:absolute;right:24px;top:24px;width:310px;padding:16px;background:#10232eed;z-index:5;border:1px solid #34505c;border-radius:8px';
         this.panel.innerHTML = `<h2 style="font-size:16px">创作你的音乐世界</h2>
-            <p>点击星球种下音符。拖动环绕；点晶体选音，再将三个音组合成和弦。</p>
+            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>点击星球选择调式区域，用 1–7 演奏。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三个音组合成和弦。</p>
             <label>音高 <select id="creation-pitch" aria-label="音高">${majorScale(60, true)
                 .map((n) => `<option value="${n}">${getNoteName(n)}</option>`)
                 .join('')}</select></label>
@@ -77,6 +108,14 @@ export class CreationWorld {
             this.panel.hidden = false;
             this.entry.hidden = true;
         };
+        this.bind('mode', () => {
+            this.explorer.enabled = !this.explorer.enabled;
+            this.panel.querySelector('#creation-mode')!.textContent = this.explorer.enabled
+                ? '切换到手动种音'
+                : '探索调式区域';
+        });
+        this.bind('keep', () => this.explorer.keep());
+        this.bind('review', () => this.explorer.review());
         this.bind('exit', () => this.close());
         this.bind('stop', () => {
             this.stop();
@@ -167,6 +206,7 @@ export class CreationWorld {
     }
 
     pointer(ray: THREE.Raycaster) {
+        if (this.explorer.enabled) return !!this.planet.hit(ray);
         const node = this.hit(ray)?.[1];
         if (node !== this.hover) {
             this.hover?.onHoverEnd();
@@ -177,6 +217,11 @@ export class CreationWorld {
     }
 
     click(ray: THREE.Raycaster) {
+        if (this.explorer.enabled) {
+            const surface = this.planet.hit(ray);
+            if (surface) this.explorer.select(surface.point);
+            return;
+        }
         const hit = this.hit(ray);
         if (hit) {
             const [id, node] = hit;
@@ -391,6 +436,7 @@ export class CreationWorld {
     }
 
     clear() {
+        this.explorer.reset();
         this.stop();
         for (const node of this.nodes.values()) {
             this.scene.remove(node.object3D);
@@ -429,6 +475,7 @@ export class CreationWorld {
     }
 
     update(dt: number, time: number, camera: THREE.Camera) {
+        this.explorer.update(dt, camera, this.active);
         if (this.planet.state.completed && !this.restored) this.restore();
         this.decorationAge += dt;
         this.decorations.children.forEach((object) => {

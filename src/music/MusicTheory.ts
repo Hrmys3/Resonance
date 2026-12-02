@@ -1,4 +1,4 @@
-export type ChordType = 'major' | 'minor';
+export type ChordType = 'major' | 'minor' | 'diminished';
 export interface Chord {
     root: number;
     type: ChordType;
@@ -51,20 +51,20 @@ export function identifyInterval(a: number, b: number) {
 }
 export function createChord(root: number, type: ChordType): Chord {
     assertMidi(root);
-    const intervals = type === 'major' ? [0, 4, 7] : [0, 3, 7];
+    const intervals = type === 'major' ? [0, 4, 7] : type === 'minor' ? [0, 3, 7] : [0, 3, 6];
     return {
         root,
         type,
         intervals,
         notes: intervals.map((i) => assertMidi(root + i)),
-        name: `${names[root % 12]} ${type === 'major' ? 'Major' : 'Minor'}`,
+        name: `${names[root % 12]} ${type === 'major' ? 'Major' : type === 'minor' ? 'Minor' : 'Diminished'}`,
     };
 }
 export function identifyChord(notes: readonly number[]): Chord | null {
     const classes = [...new Set(notes.map((n) => assertMidi(n) % 12))];
     if (classes.length !== 3) return null;
     for (const root of classes) {
-        for (const type of ['major', 'minor'] as const) {
+        for (const type of ['major', 'minor', 'diminished'] as const) {
             const chord = createChord(root, type);
             if (chord.intervals.every((i) => classes.includes((root + i) % 12))) {
                 return {

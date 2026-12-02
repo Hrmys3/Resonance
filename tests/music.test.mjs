@@ -61,3 +61,41 @@ test('I IV V vi contain only C major pitch classes and retain their triad qualit
         assert.equal(m.identifyInterval(chord.notes[0], chord.notes[2]).shortName, 'P5');
     }
 });
+
+const modalSource = fs
+    .readFileSync(new URL('../src/music/ModalRegions.ts', import.meta.url), 'utf8')
+    .replace(
+        './MusicTheory',
+        `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`,
+    );
+const modal = await import(
+    `data:text/javascript;base64,${Buffer.from(ts.transpileModule(modalSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`
+);
+test('all twenty-one regional triads stay in their scale with correct qualities', () => {
+    const expected = [
+        ['major', 'minor', 'minor', 'major', 'major', 'minor', 'diminished'],
+        ['minor', 'diminished', 'major', 'minor', 'minor', 'major', 'major'],
+        ['minor', 'minor', 'major', 'major', 'minor', 'diminished', 'major'],
+    ];
+    for (let region = 0; region < 3; region++) {
+        for (let degree = 0; degree < 7; degree++) {
+            const chord = modal.modalChord(region, degree);
+            assert.equal(m.identifyChord(chord.notes).type, expected[region][degree]);
+            assert.equal(chord.notes[0], modal.modalRegions[region].notes[degree]);
+            assert.ok(
+                chord.notes.every((n) =>
+                    modal.modalRegions[region].notes.some((p) => p % 12 === n % 12),
+                ),
+            );
+            assert.equal(chord.cards.length, 3);
+        }
+    }
+    assert.deepEqual(modal.modalChord(0, 6).notes, [71, 74, 77]);
+    assert.throws(() => modal.modalChord(0, 7));
+});
+test('planet longitude selects three stable regions', () => {
+    for (let i = 0; i < 3; i++) {
+        const angle = ((i + 0.5) * Math.PI * 2) / 3;
+        assert.equal(modal.regionAt(Math.cos(angle), Math.sin(angle)), i);
+    }
+});
