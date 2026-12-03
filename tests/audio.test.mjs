@@ -416,3 +416,35 @@ test('progression schedules simultaneous triads on the audio clock and cancels f
     );
     assert.equal(context.nodes.length, count);
 });
+
+test('piano feedback follows scheduled fundamentals, overlap, mute and cancellation', async () => {
+    const audio = new AudioManager();
+    await audio.start({ atmosphere: false });
+    const context = latest();
+    const position = { x: 0, y: 0, z: 0 };
+    audio.playProgression([{ notes: [24, 64, 100], positions: [position, position, position] }]);
+    assert.deepEqual(audio.getPianoVoices(), [], 'scheduled notes must not light early');
+    context.advance(0.05);
+    assert.deepEqual(
+        audio.getPianoVoices().map((v) => v.note),
+        [24, 64, 100],
+    );
+    audio.playNote(64, { position });
+    assert.equal(audio.getPianoVoices().filter((v) => v.note === 64).length, 2);
+    audio.note('orb', 0, position);
+    assert.equal(
+        audio.getPianoVoices().length,
+        4,
+        'percussion and oscillator partials are excluded',
+    );
+    audio.setMuted(true);
+    assert.deepEqual(audio.getPianoVoices(), []);
+    audio.setMuted(false);
+    assert.equal(audio.getPianoVoices().length, 4);
+    context.advance(3);
+    assert.deepEqual(audio.getPianoVoices(), []);
+    audio.playScale([60, 62], { positions: [position, position] });
+    audio.reset();
+    context.advance(1);
+    assert.deepEqual(audio.getPianoVoices(), [], 'stopped scheduled notes stay dark');
+});

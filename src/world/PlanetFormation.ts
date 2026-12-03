@@ -59,7 +59,7 @@ export class PlanetFormation {
         this.panel = document.createElement('section');
         this.panel.id = 'planet-panel';
         this.panel.style.cssText =
-            'position:absolute;left:50%;bottom:60px;transform:translateX(-50%);text-align:center;padding:18px 28px;background:#09151ee8;border:1px solid #36505c;border-radius:8px;z-index:6';
+            'position:absolute;left:50%;bottom:150px;transform:translateX(-50%);text-align:center;padding:18px 28px;background:#09151ee8;border:1px solid #36505c;border-radius:8px;z-index:6';
         this.panel.innerHTML =
             '<h2>RESONANCE</h2><p id="planet-status" role="status">连接正在成为世界。</p><button id="planet-continue" hidden>继续探索</button>';
         this.panel.hidden = true;

@@ -209,11 +209,11 @@ export class WorldDialogue {
             [x - width / 2, y + 85],
             [16, 16],
             [innerWidth - width - 16, 16],
-            [16, innerHeight - height - 65],
-            [innerWidth - width - 16, innerHeight - height - 65],
+            [16, innerHeight - height - 155],
+            [innerWidth - width - 16, innerHeight - height - 155],
         ].map(([left, top], index) => {
             left = THREE.MathUtils.clamp(left, 16, innerWidth - width - 16);
-            top = THREE.MathUtils.clamp(top, 16, Math.max(16, innerHeight - height - 65));
+            top = THREE.MathUtils.clamp(top, 16, Math.max(16, innerHeight - height - 155));
             const overlaps = points.filter(
                 (point) =>
                     point.visible &&

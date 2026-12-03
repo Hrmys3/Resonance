@@ -1,3 +1,4 @@
+import { PianoDisplay } from './ui/PianoDisplay';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { AudioManager } from './audio/AudioManager';
@@ -32,6 +33,7 @@ const land = new THREE.Mesh(
 land.position.y = -0.8;
 scene.add(land);
 const audio = new AudioManager();
+new PianoDisplay(audio);
 const particles = new ParticleSystem(scene);
 const notes = [60, 64].map((note, index) => {
     const entity = new Entity(

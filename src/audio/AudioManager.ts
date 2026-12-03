@@ -1,6 +1,14 @@
 import { Camera, Vector3 } from 'three';
 
 export type SoundKind = 'crystal' | 'plant' | 'orb' | 'creature';
+export interface PianoVoice {
+    note: number;
+    start: number;
+    duration: number;
+    attack: number;
+    velocity: number;
+}
+
 export type MusicBeat = 'bass' | 'rhythm' | 'melody' | 'pad';
 
 // Every voice uses the same C major pentatonic lattice, including drag gestures.
@@ -14,6 +22,8 @@ export function scaleFrequency(degree: number, octave = 4): number {
 
 /** Gesture-unlocked synthesis. Spatial voices and ambience share one safety bus. */
 export class AudioManager {
+    private pianoVoices: PianoVoice[] = [];
+    private droneNotes: PianoVoice[] = [];
     private context?: AudioContext;
     private input?: GainNode;
     private master?: GainNode;
@@ -210,6 +220,30 @@ export class AudioManager {
         });
     }
 
+    /** Fundamental pitches only, timed against the same clock as the audio graph. */
+    getPianoVoices(): PianoVoice[] {
+        const now = this.currentTime;
+        this.pianoVoices = this.pianoVoices.filter((voice) => now < voice.start + voice.duration);
+        if (!this.ready || this.muted || this.volume === 0) return [];
+        return [...this.droneNotes, ...this.pianoVoices].filter((voice) => now >= voice.start);
+    }
+
+    private trackPitch(
+        frequency: number,
+        start: number,
+        duration: number,
+        attack: number,
+        velocity: number,
+    ): void {
+        this.pianoVoices.push({
+            note: Math.round(69 + 12 * Math.log2(frequency / 440)),
+            start,
+            duration,
+            attack,
+            velocity,
+        });
+    }
+
     private synthesize(
         frequency: number,
         position: Vector3,
@@ -262,6 +296,8 @@ export class AudioManager {
             oscillators.push(oscillator);
             partialGains.push(partial);
         }
+        if (kind !== 'orb')
+            this.trackPitch(frequency, now, duration, kind === 'plant' ? 0.035 : 0.006, energy);
         this.activeVoices++;
         const record = { oscillators, gain: voice };
         this.transientVoices.add(record);
@@ -291,6 +327,13 @@ export class AudioManager {
             oscillator.frequency.value = scaleFrequency(degree, 2);
             oscillator.connect(this.droneGain);
             oscillator.start();
+            this.droneNotes.push({
+                note: Math.round(69 + 12 * Math.log2(oscillator.frequency.value / 440)),
+                start: context.currentTime,
+                duration: Infinity,
+                attack: 2,
+                velocity: 0.12,
+            });
         }
         const wind = context.createBufferSource();
         const texture = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
@@ -322,6 +365,7 @@ export class AudioManager {
         duration: number,
         attack: number,
         wave: OscillatorType = 'sine',
+        pitched = true,
     ): void {
         const context = this.context;
         if (!context || !this.ambient || this.activeVoices >= 48) return;
@@ -335,6 +379,14 @@ export class AudioManager {
             const oscillator = context.createOscillator();
             oscillator.type = wave;
             oscillator.frequency.value = scaleFrequency(degree, octave);
+            if (pitched)
+                this.trackPitch(
+                    oscillator.frequency.value,
+                    now,
+                    duration,
+                    attack,
+                    Math.min(1, amplitude * 5),
+                );
             oscillator.connect(envelope);
             oscillator.start(now);
             oscillator.stop(now + duration + 0.05);
@@ -443,7 +495,7 @@ export class AudioManager {
         }
         if (level >= 0.5 && beat % 2 === 0) {
             const degree = beat % 4 === 0 ? 0 : 3;
-            this.musicVoice([degree], 2, 0.09, 0.2, 0.005);
+            this.musicVoice([degree], 2, 0.09, 0.2, 0.005, 'sine', false);
             this.onBeat?.('rhythm', degree);
         }
         if ((level >= 0.75 && beat % 2 === 1 && Math.random() > 0.2) || beat % 16 === 7) {
@@ -454,6 +506,7 @@ export class AudioManager {
     }
 
     reset(): void {
+        this.pianoVoices = [];
         this.resonance = 0;
         this.epoch = 0;
         this.beat = 0;

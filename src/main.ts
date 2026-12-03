@@ -1,3 +1,4 @@
+import { PianoDisplay } from './ui/PianoDisplay';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -105,6 +106,7 @@ async function boot() {
     const particles = new ParticleSystem(scene);
     const rings = new PulseRings(scene);
     const audio = new AudioManager();
+    new PianoDisplay(audio);
     const resonance = new ResonanceSystem();
     const entities: Entity[] = [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

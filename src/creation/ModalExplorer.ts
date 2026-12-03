@@ -438,6 +438,6 @@ export class ModalExplorer {
         this.hint.textContent = `${this.page + 1}/3 · E / Enter ${this.letters < content.length ? '显示全文' : this.page < 2 ? '下一页' : '关闭'}${this.pending ? ' · 有新的和弦待介绍' : ''}`;
         const point = this.anchor.clone().project(camera);
         this.box.style.left = `${THREE.MathUtils.clamp(((point.x + 1) * innerWidth) / 2 - 180, 16, Math.max(16, innerWidth - 700))}px`;
-        this.box.style.top = `${THREE.MathUtils.clamp(((1 - point.y) * innerHeight) / 2 + 55, 85, Math.max(85, innerHeight - this.box.offsetHeight - 30))}px`;
+        this.box.style.top = `${THREE.MathUtils.clamp(((1 - point.y) * innerHeight) / 2 + 55, 85, Math.max(85, innerHeight - this.box.offsetHeight - 120))}px`;
     }
 }

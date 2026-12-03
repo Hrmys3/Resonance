@@ -1,0 +1,101 @@
+:root {
+    --piano-height: 90px;
+}
+#piano-display {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--piano-height);
+    z-index: 12;
+    pointer-events: none;
+    background: #07121b55;
+    border-top: 1px solid #b4e6df40;
+}
+.piano-key {
+    --strength: 0;
+    position: absolute;
+    bottom: 20px;
+    width: calc(100% / 88 * 0.46);
+    height: 56px;
+    border: 1px solid #bce8df25;
+    border-radius: 999px;
+    background: #b7e0d81c;
+    transform: translateX(-50%) scaleY(calc(1 + var(--strength) * 0.12));
+    transform-origin: bottom center;
+    transition: transform 60ms linear;
+}
+.piano-key.black {
+    height: 38px;
+    background: #7ca7bb12;
+    border-color: #9dc3d21c;
+}
+.piano-key::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to top, #c5fff1, #87e7db99);
+    box-shadow:
+        0 0 9px #91f9e7,
+        0 0 18px #7be8dc66;
+    opacity: var(--strength);
+    transform: scaleY(calc(0.12 + var(--strength) * 0.88));
+    transform-origin: bottom center;
+}
+.piano-octave {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    font:
+        9px system-ui,
+        sans-serif;
+    color: #a5c9c4;
+    z-index: 2;
+}
+.piano-key:first-child .piano-octave {
+    left: 0;
+    transform: none;
+}
+.piano-key[data-midi='108'] .piano-octave {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+.piano-overflow {
+    position: absolute;
+    right: 12px;
+    bottom: 96px;
+    font:
+        11px system-ui,
+        sans-serif;
+    color: #bff1e8;
+}
+.has-piano #traveler-hint {
+    bottom: 100px;
+}
+.has-piano #modal-region {
+    bottom: 148px;
+}
+.has-piano #modal-toolbar {
+    bottom: 195px;
+}
+.has-piano footer {
+    bottom: 110px;
+}
+.has-piano #creation-panel {
+    max-height: calc(100vh - 210px);
+}
+.has-piano .controls {
+    bottom: 118px;
+}
+.has-piano .intro-foot {
+    bottom: 126px;
+}
+#piano-display,
+#piano-display * {
+    box-sizing: border-box;
+}
+.has-piano .hint {
+    bottom: 128px;
+}

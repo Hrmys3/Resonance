@@ -105,7 +105,7 @@ export class CreationWorld {
         this.entry.id = 'creation-entry';
         this.entry.textContent = '自由创作';
         this.entry.hidden = true;
-        this.entry.style.cssText = 'position:absolute;right:24px;bottom:70px;z-index:5';
+        this.entry.style.cssText = 'position:absolute;right:24px;bottom:160px;z-index:5';
         document.body.append(this.entry);
         this.panel = document.createElement('section');
         this.panel.id = 'creation-panel';

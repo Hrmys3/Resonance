@@ -1,3 +1,4 @@
+import { PianoDisplay } from './ui/PianoDisplay';
 import { Traveler, type Playable } from './player/Traveler';
 import { WorldDialogue } from './ui/WorldDialogue';
 import { ChapterUI, type Chapter } from './ui/ChapterUI';
@@ -73,7 +74,7 @@ try {
 } catch {}
 const qualityButton = document.createElement('button');
 qualityButton.id = 'render-quality';
-qualityButton.style.cssText = 'position:absolute;left:24px;bottom:22px;z-index:5;font-size:11px';
+qualityButton.style.cssText = 'position:absolute;left:24px;bottom:112px;z-index:5;font-size:11px';
 function applyQuality() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * quality.scale);
     qualityButton.textContent = quality.automatic ? '画质：自动' : '画质：清晰';
@@ -106,6 +107,7 @@ const land = new THREE.Mesh(
 land.position.y = -0.8;
 scene.add(land);
 const audio = new AudioManager();
+new PianoDisplay(audio);
 const particles = new ParticleSystem(scene);
 const growth = new WorldGrowthSystem();
 const growingRegion =
