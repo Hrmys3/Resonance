@@ -1,3 +1,4 @@
+import { Traveler, type Playable } from './player/Traveler';
 import { WorldDialogue } from './ui/WorldDialogue';
 import { ChapterUI, type Chapter } from './ui/ChapterUI';
 import { RenderQuality } from './core/RenderQuality';
@@ -31,7 +32,7 @@ try {
 } catch {}
 const learning = learningMode ? new LearningSystem(storage) : undefined;
 const app = document.querySelector<HTMLDivElement>('#app')!;
-app.innerHTML = `<header><small>RESONANCE / 三和弦结构</small><h1>移动一个音，改变整个和弦。</h1><p>点击晶体聆听。拖动中央三音 E4 ↔ Eb4，比较两种和声色彩。</p><button id="enter">开始聆听</button><button id="replay" disabled>重听和弦</button><button id="mute" disabled>静音</button><a href="/interval.html">空间音程</a><button id="reset" disabled>重置 C Major</button></header><canvas aria-label="三和弦结构：拖动中央晶体；方向键上下调整音高" tabindex="0"></canvas><div id="root-label" class="label">C4 · 根音</div><div id="fifth-label" class="label">G4 · 五音</div><div id="edge-0" class="label"></div><div id="edge-1" class="label"></div><div id="edge-2" class="label"></div><div id="note-label" class="label"></div><div id="interval-label" class="label relationship" role="status"></div><footer>拖动空白处旋转视角 · 滚轮缩放 · ↑ ↓ 调整三音音高 · 空格重听<br>根音 + 三音 + 五音 = 三和弦。大、小三和弦具有不同结构与听觉色彩。</footer>`;
+app.innerHTML = `<header><small>RESONANCE / 三和弦结构</small><h1>移动一个音，改变整个和弦。</h1><p>点击晶体聆听。拖动中央三音 E4 ↔ Eb4，比较两种和声色彩。</p><button id="enter">开始聆听</button><button id="replay" disabled>重听和弦</button><button id="mute" disabled>静音</button><a href="/interval.html">空间音程</a><button id="reset" disabled>重置 C Major</button></header><canvas aria-label="三和弦结构：拖动中央晶体；方向键上下调整音高" tabindex="0"></canvas><div id="root-label" class="label">C4 · 根音</div><div id="fifth-label" class="label">G4 · 五音</div><div id="edge-0" class="label"></div><div id="edge-1" class="label"></div><div id="edge-2" class="label"></div><div id="note-label" class="label"></div><div id="interval-label" class="label relationship" role="status"></div><footer>拖动空白处旋转视角 · 滚轮缩放 · ↑ ↓ 调整三音音高 · 空格触发头顶晶体<br>根音 + 三音 + 五音 = 三和弦。大、小三和弦具有不同结构与听觉色彩。</footer>`;
 if (learning) {
     document.querySelector('small')!.textContent = 'RESONANCE / 探索与学习';
     document.querySelector('#replay')!.textContent = '重听结构';
@@ -90,6 +91,7 @@ applyQuality();
 document.addEventListener('visibilitychange', () => quality.clearSamples());
 
 const controls = new OrbitControls(camera, canvas);
+const traveler = sliceMode ? new Traveler(scene, canvas, camera, () => dragging) : undefined;
 controls.target.set(0, 3, 0);
 controls.enableDamping = true;
 controls.enablePan = false;
@@ -242,7 +244,7 @@ function updateLesson() {
     document.querySelector<HTMLButtonElement>('#continue')!.hidden =
         learning.step?.id !== 'intervals-complete';
     document.querySelector('footer')!.textContent =
-        '点击晶体发现声音 · 拖动中央晶体改变高度 · ↑ ↓ 调整 · 空格重听 · 空白处拖动旋转';
+        '点击晶体发现声音 · 拖动中央晶体改变高度 · ↑ ↓ 调整 · 空格触发头顶晶体 · 空白处拖动旋转';
 }
 function lessonEvent(event: LearningEvent) {
     if (!challenge && learning?.dispatch(event)) updateLesson();
@@ -372,6 +374,11 @@ function relationship() {
     });
 }
 function play(object: MusicalObject) {
+    if (learning?.triads && !challenge && learning.step?.id !== 'discover-fifth') {
+        replay();
+        lessonEvent({ kind: 'play', third: notes[1].note });
+        return;
+    }
     object.play();
     lessonEvent({ kind: 'touch', note: object.note });
     particles.burst(object.position, builder.color, 25, 0.65);
@@ -469,6 +476,7 @@ document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
         scaleRegion?.reset();
         chordRegion?.reset();
         creation?.reset();
+        traveler?.reset();
         formation?.reset();
         controls.enabled = true;
         land.scale.y = 1;
@@ -532,6 +540,11 @@ mute.onclick = () => {
     mute.textContent = audio.muted ? '开启声音' : '静音';
     mute.setAttribute('aria-pressed', String(audio.muted));
 };
+function rayFrom(event: PointerEvent) {
+    pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
+    ray.setFromCamera(pointer, camera);
+    return ray;
+}
 function pick(event: PointerEvent) {
     pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
     ray.setFromCamera(pointer, camera);
@@ -564,6 +577,7 @@ canvas.addEventListener('pointerdown', (event) => {
         creationPointer = { x: event.clientX, y: event.clientY };
         return;
     }
+    if (formation?.state.completed && creation?.remotePlay(rayFrom(event))) return;
     const selected = pick(event);
     if (!selected) {
         formation?.touch(ray);
@@ -633,7 +647,10 @@ canvas.addEventListener('pointermove', (event) => {
         selected?.onHover();
         hover = selected;
     }
-    canvas.style.cursor = selected || formation?.hit(ray) ? 'pointer' : 'grab';
+    canvas.style.cursor =
+        selected || formation?.hit(ray) || (formation?.state.completed && creation?.canPlay(ray))
+            ? 'pointer'
+            : 'grab';
 });
 function release() {
     creationPointer = undefined;
@@ -758,29 +775,14 @@ function frame(now: number) {
         formation.update(dt, camera, controls.target);
         land.scale.y = Math.max(0.001, 1 - formation.state.progress);
         grid.visible = !formation.state.completed;
-    } else if (chordRegion?.path.active) {
-        const destination = chordRegion.path.target.clone().add(new THREE.Vector3(0, 2, 0));
-        const shift = destination.sub(controls.target).multiplyScalar(1 - Math.exp(-2 * dt));
-        controls.target.add(shift);
-        camera.position.add(shift);
-    } else if (growingRegion && growth.progress > 0) {
-        controls.target.x = THREE.MathUtils.damp(
-            controls.target.x,
-            (scaleRegion?.active || chordRegion?.active ? 7 : 2.8) * growth.progress,
-            0.6,
-            dt,
-        );
-        if (camera.position.distanceTo(controls.target) < 23 + growth.progress * 3)
-            camera.position.addScaledVector(
-                camera.position.clone().sub(controls.target).normalize(),
-                dt * 0.6,
-            );
     }
     if (import.meta.env.DEV && growingRegion) {
         canvas.dataset.growth = growth.progress.toFixed(4);
         canvas.dataset.stage = WorldGrowthStage[growth.stage];
     }
-    controls.update();
+    if (!traveler || !enabled || (formation?.state.started && !formation.state.completed))
+        controls.update();
+    else controls.enabled = false;
     notes.forEach((note) => note.update(dt, time, camera));
     relationship();
     builder.update(dt);
@@ -870,6 +872,58 @@ function frame(now: number) {
             destination,
             objects.map((object) => object.position),
         );
+    }
+    if (traveler) {
+        const spherical = !!formation?.state.completed;
+        const playable: Playable[] = spherical ? creation!.playableObjects : [];
+        if (!spherical) {
+            const candidates = scaleRegion?.active
+                ? scaleRegion.notes
+                : chordRegion?.active
+                  ? chordRegion.notes
+                  : notes.filter(
+                        (_, i) =>
+                            i !== 2 || (challenge ? challenge.id === 'chord' : !!learning?.triads),
+                    );
+            candidates.forEach((node) =>
+                playable.push({
+                    position: node.position,
+                    note: node.note,
+                    play: () => {
+                        if (scaleRegion?.active) scaleRegion.touch(node);
+                        else if (chordRegion?.active) chordRegion.touch(node);
+                        else {
+                            play(node);
+                            if (challenge)
+                                selectedIndex =
+                                    challenge.id === 'interval' ? 1 : notes.indexOf(node);
+                        }
+                    },
+                }),
+            );
+            if (growth.progress >= 0.99 && !scaleRegion?.active && !chordRegion?.active)
+                playable.push({
+                    position: growingRegion!.musical.position,
+                    note: 72,
+                    play: () => scaleRegion!.open(),
+                });
+        }
+        const active = enabled && !(formation?.state.started && !formation.state.completed);
+        if (spherical) creation!.followPlayer(traveler.position);
+        traveler.update(
+            dt,
+            active,
+            spherical,
+            formation?.center ?? new THREE.Vector3(5, -8, 0),
+            growth.progress,
+            playable,
+            (object) =>
+                spherical
+                    ? creation!.degree(object.note)
+                    : [0, 2, 4, 5, 7, 9, 11].indexOf(object.note % 12) + 1,
+        );
+        if (active) controls.target.copy(traveler.position);
+        if (!spherical && active) chordRegion?.path.visit(traveler.position);
     }
     audio.updateListener(camera);
     particles.update(dt);

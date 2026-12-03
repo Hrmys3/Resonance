@@ -177,3 +177,22 @@ footer {
 .modal-exploring footer {
     display: none;
 }
+#traveler-hint {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #10232ed6;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 7;
+}
+#modal-region {
+    bottom: 58px;
+}
+.traveler-note {
+    color: #d7ffdd;
+    font-size: 12px;
+}

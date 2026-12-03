@@ -79,9 +79,14 @@ export class WorldDialogue {
                 )
                     return;
                 const key = event.key.toLowerCase();
-                if (!['e', 'enter', ' ', 'f', 'c'].includes(key)) return;
+                if (!['e', 'enter', 'f', 'c'].includes(key)) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
+                const { source } = this.readContent();
+                if (source !== this.content) {
+                    this.content = source;
+                    this.letters = 0;
+                }
                 if ((key === 'e' || key === 'enter') && this.letters < this.content.length) {
                     this.letters = this.content.length;
                     this.text.textContent = this.content;
@@ -91,6 +96,27 @@ export class WorldDialogue {
             },
             true,
         );
+    }
+
+    private readContent() {
+        const panel = ['scale-panel', 'chord-panel', 'path-panel']
+            .map((id) => document.getElementById(id))
+            .find((p) => p && !p.hidden);
+        const source = panel
+            ? [...panel.querySelectorAll('h2,p')]
+                  .map((p) => p.textContent)
+                  .filter(Boolean)
+                  .join('\n')
+            : [
+                  document.querySelector('h1')!.textContent,
+                  document.querySelector('header p')!.textContent,
+                  document.getElementById('feedback')?.hidden
+                      ? ''
+                      : document.getElementById('feedback')?.textContent,
+              ]
+                  .filter(Boolean)
+                  .join('\n');
+        return { panel, source };
     }
 
     update(
@@ -109,23 +135,7 @@ export class WorldDialogue {
         this.arrow.visible = this.ghost.visible = !!destination && enabled;
         this.halo.visible = enabled;
         if (!enabled) return;
-        const panel = ['scale-panel', 'chord-panel', 'path-panel']
-            .map((id) => document.getElementById(id))
-            .find((p) => p && !p.hidden);
-        const source = panel
-            ? [...panel.querySelectorAll('h2,p')]
-                  .map((p) => p.textContent)
-                  .filter(Boolean)
-                  .join('\n')
-            : [
-                  document.querySelector('h1')!.textContent,
-                  document.querySelector('header p')!.textContent,
-                  document.getElementById('feedback')?.hidden
-                      ? ''
-                      : document.getElementById('feedback')?.textContent,
-              ]
-                  .filter(Boolean)
-                  .join('\n');
+        const { panel, source } = this.readContent();
         if (source !== this.content) {
             this.content = source;
             this.letters = 0;
@@ -142,7 +152,7 @@ export class WorldDialogue {
                 : ['enter', 'continue', 'scale-chords', 'chord-path'].some(available)
                   ? 'E / Enter 继续'
                   : '完成操作后自动继续',
-            available('enter') ? '' : 'Space 重听',
+            available('enter') ? '' : '空格 演奏头顶晶体',
             panel?.id === 'chord-panel' ? 'F 拆开 / 组合' : '',
             available('next-challenge')
                 ? 'C 下一项挑战'
@@ -168,7 +178,7 @@ export class WorldDialogue {
             Math.abs(projected.x) > 0.88 ||
             Math.abs(projected.y) > 0.85;
         this.focusTime = outside ? this.focusTime + dt : 0;
-        if (this.focusTime > 0.6) {
+        if (this.focusTime > 0.6 && !document.getElementById('traveler-hint')) {
             const shift = anchor
                 .clone()
                 .sub(controls.target)
@@ -197,6 +207,10 @@ export class WorldDialogue {
             [x - width - 70, y - height - 60],
             [x - width / 2, y - height - 85],
             [x - width / 2, y + 85],
+            [16, 16],
+            [innerWidth - width - 16, 16],
+            [16, innerHeight - height - 65],
+            [innerWidth - width - 16, innerHeight - height - 65],
         ].map(([left, top], index) => {
             left = THREE.MathUtils.clamp(left, 16, innerWidth - width - 16);
             top = THREE.MathUtils.clamp(top, 16, Math.max(16, innerHeight - height - 65));

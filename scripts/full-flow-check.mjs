@@ -1,3 +1,4 @@
+import { walkTo } from './player-navigation.mjs';
 import { artifactPath } from './artifact-path.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -77,9 +78,12 @@ async function point(selector, radial = false) {
     const x = box.x + box.width / 2,
         y = box.y + box.height / 2;
     const candidates = [];
+    const hitX = await page.locator(selector).getAttribute('data-hit-x');
+    const hitY = await page.locator(selector).getAttribute('data-hit-y');
+    if (hitX !== null && hitY !== null) candidates.push([Number(hitX), Number(hitY)]);
     if (radial)
         for (let r = 0; r < 65; r += 6)
-            for (let a = 0; a < Math.PI * 2; a += Math.PI / 4)
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 8)
                 candidates.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
     else
         for (let offset = 10; offset < 90; offset += 5)
@@ -266,6 +270,7 @@ try {
     );
     await page.waitForTimeout(5000);
     passed('Wrong answers, target playback, both challenges and island growth');
+    await walkTo(page, [7, 0, 0]);
     await touch('#scale-entry');
     await page.waitForTimeout(4500);
     await cleanChapter('scale');
@@ -288,6 +293,17 @@ try {
         ['V', 'G Major'],
         ['vi', 'A Minor'],
     ]) {
+        const station = ['I', 'IV', 'V', 'vi'].indexOf(degree) * 3;
+        await walkTo(
+            page,
+            (
+                await page
+                    .locator(`[data-player-note="${station}"]`)
+                    .getAttribute('data-world-position')
+            )
+                .split(',')
+                .map(Number),
+        );
         await touch(`[data-chord-note="${degree}-0"]`);
         assert.ok((await page.locator('#chord-name').textContent()).includes(name));
         await page.keyboard.press('f');
@@ -310,7 +326,7 @@ try {
     await cleanChapter('chords');
     await button('探索音乐路径');
     await cleanChapter('path');
-    await page.keyboard.press('Space');
+    await button('重听进行');
     await page.waitForFunction(
         () => document.querySelector('#path-panel').dataset.station === 'IV',
     );
@@ -319,9 +335,15 @@ try {
     await touch('[data-chord-note="IV-0"]');
     assert.match(await page.locator('#path-status').textContent(), /再试/);
     await page.keyboard.press('c');
-    await page.keyboard.down('w');
+    for (const index of [0, 6, 9, 3]) {
+        const target = (
+            await page.locator(`[data-player-note="${index}"]`).getAttribute('data-world-position')
+        )
+            .split(',')
+            .map(Number);
+        await walkTo(page, target);
+    }
     await stored('resonance-progression-v2', 'complete');
-    await page.keyboard.up('w');
     await page.waitForFunction(
         () => Number(document.querySelector('#planet-panel').dataset.progress) > 0.2,
     );
@@ -346,12 +368,12 @@ try {
         await button('切换到手动种音');
     await page.waitForTimeout(1500);
     for (const [pitch, x, y] of [
-        [60, 420, 400],
-        [64, 500, 360],
-        [67, 560, 420],
-        [65, 540, 520],
-        [69, 620, 480],
-        [72, 620, 390],
+        [60, 420, 540],
+        [64, 500, 500],
+        [67, 650, 540],
+        [65, 480, 630],
+        [69, 620, 620],
+        [72, 700, 500],
     ]) {
         await page.getByLabel('音高', { exact: true }).selectOption(String(pitch));
         await page.mouse.click(x, y);

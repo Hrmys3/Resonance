@@ -11,6 +11,32 @@ import { PlanetFormation } from '../world/PlanetFormation';
 
 export class CreationWorld {
     active = false;
+    get playableObjects() {
+        const manual = [...this.nodes.values()].map((node) => ({
+            position: node.position,
+            note: node.note,
+            play: () => node.play(),
+        }));
+        return [...(this.explorer.enabled ? this.explorer.notes : []), ...manual];
+    }
+    followPlayer(position: THREE.Vector3) {
+        this.explorer.followPlayer(position);
+    }
+    degree(note: number) {
+        return this.explorer.degree(note);
+    }
+    canPlay(ray: THREE.Raycaster) {
+        return !!this.hit(ray) || (this.explorer.enabled && this.explorer.hasHit(ray));
+    }
+    remotePlay(ray: THREE.Raycaster) {
+        const node = this.hit(ray)?.[1];
+        if (node) {
+            node.play();
+            return true;
+        }
+        return this.explorer.enabled && this.explorer.click(ray);
+    }
+
     private explorer: ModalExplorer;
     readonly model = new Composition();
     private store = new CompositionStore();
@@ -86,7 +112,7 @@ export class CreationWorld {
         this.panel.style.cssText =
             'position:absolute;right:24px;top:24px;width:310px;padding:16px;background:#10232eed;z-index:5;border:1px solid #34505c;border-radius:8px';
         this.panel.innerHTML = `<h2 style="font-size:16px">创作你的音乐世界</h2>
-            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>点击星球选择调式区域，用 1–7 演奏。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三个音组合成和弦。</p>
+            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>WASD 探索调式区域，用 1–7 演奏附近晶体；站到晶体下按空格。鼠标可远距离点击晶体。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三个音组合成和弦。</p>
             <label>音高 <select id="creation-pitch" aria-label="音高">${majorScale(60, true)
                 .map((n) => `<option value="${n}">${getNoteName(n)}</option>`)
                 .join('')}</select></label>
@@ -206,7 +232,7 @@ export class CreationWorld {
     }
 
     pointer(ray: THREE.Raycaster) {
-        if (this.explorer.enabled) return !!this.planet.hit(ray);
+        if (this.explorer.enabled) return this.canPlay(ray) || !!this.planet.hit(ray);
         const node = this.hit(ray)?.[1];
         if (node !== this.hover) {
             this.hover?.onHoverEnd();
@@ -218,6 +244,12 @@ export class CreationWorld {
 
     click(ray: THREE.Raycaster) {
         if (this.explorer.enabled) {
+            if (this.explorer.click(ray)) return;
+            const node = this.hit(ray)?.[1];
+            if (node) {
+                node.play();
+                return;
+            }
             const surface = this.planet.hit(ray);
             if (surface) this.explorer.select(surface.point);
             return;
@@ -475,7 +507,11 @@ export class CreationWorld {
     }
 
     update(dt: number, time: number, camera: THREE.Camera) {
-        this.explorer.update(dt, camera, this.active);
+        this.explorer.update(
+            dt,
+            camera,
+            this.active || (this.planet.state.completed && !this.planet.presenting),
+        );
         if (this.planet.state.completed && !this.restored) this.restore();
         this.decorationAge += dt;
         this.decorations.children.forEach((object) => {
@@ -502,6 +538,9 @@ export class CreationWorld {
             );
             const point = node.position.clone().addScaledVector(normal, 0.8).project(camera);
             const label = this.labels.get(id)!;
+            const center = node.position.clone().project(camera);
+            label.dataset.hitX = String(((center.x + 1) * innerWidth) / 2);
+            label.dataset.hitY = String(((1 - center.y) * innerHeight) / 2);
             label.hidden =
                 !this.active ||
                 point.z > 1 ||

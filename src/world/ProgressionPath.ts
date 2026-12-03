@@ -16,9 +16,6 @@ export class ProgressionPath {
     private challenge = new ProgressionChallenge();
     private panel: HTMLElement;
     private line: THREE.Line;
-    private traveler: THREE.Mesh;
-    private distance = 0;
-    private keys = new Set<string>();
     private schedule: { time: number; index: number }[] = [];
     private lastStation = -1;
     private mastered = false;
@@ -35,18 +32,14 @@ export class ProgressionPath {
             new THREE.BufferGeometry(),
             new THREE.LineBasicMaterial({ color: '#8be0cb', transparent: true, opacity: 0 }),
         );
-        this.traveler = new THREE.Mesh(
-            new THREE.SphereGeometry(0.16, 12, 8),
-            new THREE.MeshBasicMaterial({ color: '#fff2bc' }),
-        );
-        this.line.visible = this.traveler.visible = false;
-        scene.add(this.line, this.traveler);
+        this.line.visible = false;
+        scene.add(this.line);
         this.panel = document.createElement('section');
         this.panel.id = 'path-panel';
         this.panel.style.cssText =
             'position:absolute;right:24px;top:24px;max-width:300px;padding:16px;background:#10232eed;z-index:5;border:1px solid #34505c;border-radius:8px';
         this.panel.innerHTML =
-            '<h2 style="font-size:16px">和弦进行 · 音乐路径</h2><p>和弦按时间排列，形成进行。沿光路按住 W / S 前进或后退；经过结构时听见和弦。</p><p>I → V → vi → IV · C → G → Am → F</p><button id="path-replay">重听进行</button><button id="path-stop">停止</button><button id="path-challenge">开始顺序挑战</button><button id="path-back">返回和弦</button><p id="path-status" role="status"></p>';
+            '<h2 style="font-size:16px">和弦进行 · 音乐路径</h2><p>和弦按时间排列，形成进行。使用 WASD 沿光路走近结构；经过结构时听见和弦。</p><p>I → V → vi → IV · C → G → Am → F</p><button id="path-replay">重听进行</button><button id="path-stop">停止</button><button id="path-challenge">开始顺序挑战</button><button id="path-back">返回和弦</button><p id="path-status" role="status"></p>';
         this.panel.hidden = true;
         document.body.append(this.panel);
         this.panel.querySelector('#path-replay')!.addEventListener('click', () => this.replay());
@@ -58,7 +51,6 @@ export class ProgressionPath {
             this.stop();
             this.challenge.start();
             this.panel.dataset.progress = '0';
-            this.distance = 0;
             this.lastStation = -1;
             this.status('依次触碰 I → V → vi → IV，或沿光路经过它们。从 I 开始。');
         });
@@ -66,15 +58,6 @@ export class ProgressionPath {
             this.close();
             onBack();
         });
-        window.addEventListener('keydown', (event) => {
-            if (!this.active || event.ctrlKey || event.metaKey || event.altKey) return;
-            const key = event.key.toLowerCase();
-            if (['w', 's'].includes(key)) {
-                event.preventDefault();
-                this.keys.add(key);
-            }
-        });
-        window.addEventListener('keyup', (event) => this.keys.delete(event.key.toLowerCase()));
         window.addEventListener('blur', () => this.stop());
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.stop();
@@ -88,12 +71,11 @@ export class ProgressionPath {
     open() {
         this.active = true;
         this.elapsed = 0;
-        this.distance = 0;
         this.lastStation = -1;
         this.challenge.reset();
         this.panel.dataset.progress = '0';
         this.panel.hidden = false;
-        this.line.visible = this.traveler.visible = true;
+        this.line.visible = true;
         this.target.copy(this.notes[0].position);
         try {
             this.mastered = localStorage.getItem('resonance-progression-v2') === 'complete';
@@ -106,7 +88,6 @@ export class ProgressionPath {
     }
 
     stop() {
-        this.keys.clear();
         this.schedule = [];
         if (this.active) this.audio.reset();
     }
@@ -115,7 +96,7 @@ export class ProgressionPath {
         this.stop();
         this.active = false;
         this.panel.hidden = true;
-        this.line.visible = this.traveler.visible = false;
+        this.line.visible = false;
     }
 
     reset() {
@@ -167,6 +148,20 @@ export class ProgressionPath {
         this.panel.dataset.progress = String(this.challenge.progress);
     }
 
+    visit(position: THREE.Vector3) {
+        if (!this.active) return;
+        const station = this.notes.findIndex(
+            (note, index) =>
+                index % 3 === 0 &&
+                Math.hypot(note.position.x - position.x, note.position.z - position.z) < 1.1,
+        );
+        const index = station < 0 ? -1 : Math.floor(station / 3);
+        if (index !== this.lastStation) {
+            this.lastStation = index;
+            if (index >= 0) this.touch(index);
+        }
+    }
+
     private replay() {
         this.stop();
         const times = this.audio.playProgression(
@@ -195,25 +190,6 @@ export class ProgressionPath {
         (this.line.material as THREE.LineBasicMaterial).color.set(
             this.mastered ? '#ffe3a3' : '#8be0cb',
         );
-        const movement = Number(this.keys.has('w')) - Number(this.keys.has('s'));
-        const before = this.distance;
-        this.distance = THREE.MathUtils.clamp(this.distance + movement * dt * 0.38, 0, 3);
-        const segment = Math.min(2, Math.floor(this.distance));
-        this.target.copy(points[segment]).lerp(points[segment + 1], this.distance - segment);
-        this.traveler.position.copy(this.target);
-        const station = Math.round(this.distance);
-        // Trigger once per arrival; leave the station before it can sound again.
-        if (Math.abs(this.distance - station) > 0.18) this.lastStation = -1;
-        if (movement && Math.abs(this.distance - station) < 0.12 && this.lastStation !== station) {
-            this.lastStation = station;
-            const held = new Set(this.keys);
-            this.touch(progressionOrder[station]);
-            this.keys = held;
-        }
-        this.panel.dataset.distance = this.distance.toFixed(3);
-        if (before !== this.distance && this.schedule.length) {
-            this.schedule = [];
-            this.audio.reset();
-        }
+        this.target.copy(points[0]);
     }
 }

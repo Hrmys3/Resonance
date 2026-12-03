@@ -10,6 +10,40 @@ import { AudioManager } from '../audio/AudioManager';
 import { ParticleSystem } from '../particles/ParticleSystem';
 
 export class ModalExplorer {
+    readonly notes: { position: THREE.Vector3; note: number; region: number; play: () => void }[] =
+        [];
+    private instruments = new THREE.Group();
+    private playerRegion = 0;
+    degree(note: number) {
+        return (
+            modalRegions[this.playerRegion].notes.findIndex((pitch) => pitch % 12 === note % 12) + 1
+        );
+    }
+    followPlayer(position: THREE.Vector3) {
+        const relative = position.clone().sub(this.center);
+        this.playerRegion = regionAt(relative.x, relative.z);
+        this.region = this.playerRegion;
+    }
+    private hit(ray: THREE.Raycaster) {
+        if (!this.instruments.visible) return undefined;
+        const hit = ray.intersectObjects(this.instruments.children)[0];
+        if (
+            !hit ||
+            hit.point.clone().sub(this.center).dot(ray.ray.origin.clone().sub(hit.point)) <= 0
+        )
+            return undefined;
+        return hit;
+    }
+    hasHit(ray: THREE.Raycaster) {
+        return !!this.hit(ray);
+    }
+    click(ray: THREE.Raycaster) {
+        const hit = this.hit(ray);
+        if (!hit) return false;
+        const index = this.instruments.children.indexOf(hit.object);
+        this.notes[index].play();
+        return true;
+    }
     enabled = true;
     private active = false;
     private region = 0;
@@ -37,6 +71,35 @@ export class ModalExplorer {
         private particles: ParticleSystem,
         private retain: (notes: number[], positions: THREE.Vector3[]) => void,
     ) {
+        for (let region = 0; region < 3; region++) {
+            for (let degree = 0; degree < 7; degree++) {
+                const angle = ((region + 0.5) * Math.PI * 2) / 3 + (degree - 3) * 0.16;
+                const direction = new THREE.Vector3(
+                    Math.cos(angle) * 0.94,
+                    0.34,
+                    Math.sin(angle) * 0.94,
+                ).normalize();
+                const position = direction.clone().multiplyScalar(12.1).add(center);
+                const mesh = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.36),
+                    new THREE.MeshBasicMaterial({ color: modalRegions[region].color }),
+                );
+                mesh.position.copy(position);
+                mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+                this.instruments.add(mesh);
+                this.notes.push({
+                    position,
+                    note: modalRegions[region].notes[degree],
+                    region,
+                    play: () => {
+                        this.region = region;
+                        this.anchor.copy(direction).multiplyScalar(10.12).add(center);
+                        this.play(degree);
+                    },
+                });
+            }
+        }
+        scene.add(this.instruments);
         this.anchor.copy(center).add(new THREE.Vector3(0, 8, 6));
         for (let i = 0; i < 3; i++) {
             const patch = new THREE.Mesh(
@@ -98,12 +161,11 @@ export class ModalExplorer {
                 )
                     return;
                 const key = event.key.toLowerCase();
-                if (!/^[1-7]$/.test(key) && !['e', 'enter'].includes(key)) return;
+                if (!['e', 'enter'].includes(key)) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 if (event.repeat) return;
-                if (/^[1-7]$/.test(key)) this.play(Number(key) - 1);
-                else this.advance();
+                this.advance();
             },
             true,
         );
@@ -193,6 +255,7 @@ export class ModalExplorer {
         this.active = active && this.enabled;
         document.body.classList.toggle('modal-exploring', this.active);
         this.regions.visible = this.active;
+        this.instruments.visible = this.active;
         this.preview.visible = this.active && !!this.current;
         this.box.hidden = !this.active || !this.reading;
         this.badge.hidden = !this.active;
@@ -202,7 +265,7 @@ export class ModalExplorer {
                 (((object as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity =
                     i === this.region ? 0.24 : 0.08),
         );
-        this.badge.textContent = `${modalRegions[this.region].name} · 点击地表切换区域 · 1–7 演奏\n${modalRegions[this.region].notes.map((n, i) => `${i + 1}: ${['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][n % 12]}`).join('   ')}\n${this.current?.name ?? '选择一个音作为根音'}${this.saved ? ' · 已保留' : ''}`;
+        this.badge.textContent = `${modalRegions[this.region].name} · WASD 探索区域 · 1–7 演奏附近晶体 · 空格触发头顶晶体\n${modalRegions[this.region].notes.map((n, i) => `${i + 1}: ${['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][n % 12]}`).join('   ')}\n${this.current?.name ?? '选择一个音作为根音'}${this.saved ? ' · 已保留' : ''}`;
         this.pulse *= Math.exp(-dt * 3);
         this.crystals.forEach((mesh, i) =>
             mesh.scale.setScalar(

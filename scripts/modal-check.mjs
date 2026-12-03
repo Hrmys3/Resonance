@@ -1,3 +1,4 @@
+import { walkTo } from './player-navigation.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { artifactPath } from './artifact-path.mjs';
@@ -22,12 +23,16 @@ try {
     await page.getByRole('button', { name: '继续探索', exact: true }).click();
     await page.getByRole('button', { name: '自由创作', exact: true }).click();
     await page.waitForTimeout(1200);
-    await page.mouse.click(550, 300);
-    await page.waitForTimeout(100);
+    const target = async (index) =>
+        (await page.locator(`[data-player-note="${index}"]`).getAttribute('data-world-position'))
+            .split(',')
+            .map(Number);
+    await walkTo(page, await target(0), true);
     await page.keyboard.press('1');
     await expect(page.locator('#modal-dialogue')).toBeVisible();
     await page.keyboard.press('e');
     await expect(page.locator('#modal-dialogue')).toContainText('C4 + E4 + G4');
+    await walkTo(page, await target(6), true);
     await page.keyboard.press('7');
     await expect(page.locator('#modal-region')).toContainText('Diminished');
     await expect(page.locator('#modal-dialogue')).toContainText('C Major');
@@ -60,18 +65,12 @@ try {
     await page.getByRole('button', { name: '切换到手动种音', exact: true }).click();
     await expect(page.locator('#modal-dialogue')).toBeHidden();
     await page.getByRole('button', { name: '探索调式区域', exact: true }).click();
-    // Close the review, then explore actual surface sectors through camera movement.
+    // Actual walking determines the region; camera orbit alone does not change it.
     for (let i = 0; i < 6; i++) await page.keyboard.press('Enter');
     await expect(page.locator('#modal-dialogue')).toBeHidden();
-    const regions = new Set([(await page.locator('#modal-region').textContent()).split(' · ')[0]]);
-    for (let i = 0; i < 8; i++) {
-        await page.mouse.move(300, 650);
-        await page.mouse.down();
-        await page.mouse.move(520, 650, { steps: 12 });
-        await page.mouse.up();
-        await page.waitForTimeout(600);
-        await page.mouse.click(600, 580);
-        await page.waitForTimeout(100);
+    const regions = new Set();
+    for (const index of [3, 10, 17]) {
+        await walkTo(page, await target(index), true);
         regions.add((await page.locator('#modal-region').textContent()).split(' · ')[0]);
     }
     await page.screenshot({ path: artifactPath('modal', 'regions.png') });

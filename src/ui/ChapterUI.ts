@@ -15,7 +15,7 @@ const descriptions: Partial<Record<Chapter, [string, string, string]>> = {
     path: [
         '和弦相连，成为一条路。',
         '沿 I → V → vi → IV 行走，听见和弦的先后关系。',
-        'W 前进 · S 后退 · 点击结构试听 · 重听进行',
+        'WASD 行走 · 靠近结构自动演奏 · 鼠标可远距离点击',
     ],
     forming: [
         '你的音乐，正在成为世界。',
