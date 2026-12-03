@@ -196,3 +196,9 @@ footer {
     color: #d7ffdd;
     font-size: 12px;
 }
+#modal-toolbar {
+    position: fixed;
+    left: 24px;
+    bottom: 105px;
+    z-index: 9;
+}

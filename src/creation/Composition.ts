@@ -45,10 +45,16 @@ export class Composition {
     }
 
     combine(ids: number[]) {
-        if (ids.length !== 3 || new Set(ids).size !== 3 || !this.identify(ids)) {
-            throw new Error('请选择三个音组成大、小或减三和弦，例如 C E G。');
+        if (
+            ![3, 4].includes(ids.length) ||
+            new Set(ids).size !== ids.length ||
+            !this.identify(ids)
+        ) {
+            throw new Error('请选择三个或四个音组成三和弦或七和弦。');
         }
-        const existing = this.chords.find((c) => c.notes.every((id) => ids.includes(id)));
+        const existing = this.chords.find(
+            (c) => c.notes.length === ids.length && c.notes.every((id) => ids.includes(id)),
+        );
         if (existing) return existing;
         if (this.chords.length >= 8) throw new Error('最多构建 8 个和弦。');
         const chord = { id: this.nextId++, notes: [...ids] };
@@ -110,8 +116,8 @@ export class Composition {
                 !validId(chord.id) ||
                 ids.has(chord.id) ||
                 !Array.isArray(chord.notes) ||
-                chord.notes.length !== 3 ||
-                new Set(chord.notes).size !== 3 ||
+                ![3, 4].includes(chord.notes.length) ||
+                new Set(chord.notes).size !== chord.notes.length ||
                 !candidate.identify(chord.notes)
             )
                 return false;

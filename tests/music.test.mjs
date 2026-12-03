@@ -99,3 +99,58 @@ test('planet longitude selects three stable regions', () => {
         assert.equal(modal.regionAt(Math.cos(angle), Math.sin(angle)), i);
     }
 });
+
+test('nine regions produce all 126 scale-based triads and sevenths', () => {
+    assert.equal(modal.modalRegions.length, 9);
+    for (let region = 0; region < 9; region++)
+        for (let degree = 0; degree < 7; degree++)
+            for (const seventh of [false, true]) {
+                const chord = modal.modalChord(region, degree, seventh);
+                const expected = (seventh ? [0, 2, 4, 6] : [0, 2, 4]).map(
+                    (offset) =>
+                        modal.modalRegions[region].notes[(degree + offset) % 7] +
+                        Math.floor((degree + offset) / 7) * 12,
+                );
+                assert.deepEqual(chord.notes, expected);
+                assert.ok(m.identifyChord(chord.notes), `${region}:${degree}:${seventh}`);
+                assert.equal(new Set(chord.notes.map((n) => n % 12)).size, seventh ? 4 : 3);
+            }
+    assert.deepEqual(modal.modalChord(7, 0, true).notes, [64, 67, 71, 75]);
+    assert.match(modal.modalChord(7, 0, true).name, /Minor Major 7/);
+    assert.match(modal.modalChord(7, 2).name, /Augmented/);
+    assert.match(modal.modalChord(7, 6, true).name, /Diminished 7/);
+    assert.match(modal.modalChord(8, 0, true).name, /Minor Major 7/);
+    assert.match(modal.modalChord(4, 0, true).cards[0], /F#4/);
+    assert.match(modal.modalChord(7, 6).cards[0], /D#5/);
+});
+test('all fixed crystals lie inside their nine equal-area patches', () => {
+    for (let region = 0; region < 9; region++)
+        for (let degree = 0; degree < 7; degree++) {
+            const [x, y, z] = modal.regionDirection(region, degree);
+            assert.equal(modal.regionAt(x, z, y), region);
+            const bounds = modal.regionBounds(region);
+            assert.ok(Math.acos(y) > bounds.thetaStart && Math.acos(y) < bounds.thetaEnd);
+        }
+    const counts = Array(9).fill(0);
+    for (let y = 0; y < 90; y++)
+        for (let lon = 0; lon < 90; lon++) {
+            const height = 1 - ((y + 0.5) * 2) / 90,
+                r = Math.sqrt(1 - height * height),
+                angle = ((lon + 0.5) * Math.PI * 2) / 90;
+            counts[modal.regionAt(r * Math.cos(angle), r * Math.sin(angle), height)]++;
+        }
+    assert.deepEqual(counts, Array(9).fill(900));
+});
+test('region transitions distinguish shared roots, shared collections and tonal arrivals', () => {
+    assert.match(modal.regionTransition(2, 4).text, /主音保持不变/);
+    assert.match(modal.regionTransition(0, 2).text, /音集相同/);
+    const transition = modal.regionTransition(0, 7);
+    assert.match(transition.text, /属七/);
+    assert.deepEqual(transition.chords[1], [71, 75, 78, 81]);
+    assert.deepEqual(transition.chords[2], [64, 67, 71]);
+    for (let from = 0; from < 9; from++)
+        for (let to = 0; to < 9; to++)
+            assert.ok(
+                modal.regionTransition(from, to).chords.every((notes) => m.identifyChord(notes)),
+            );
+});

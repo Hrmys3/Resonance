@@ -63,6 +63,8 @@ try {
     await page.keyboard.press('4');
     await expect(page.locator('#modal-region')).toContainText('F Major');
     await page.keyboard.press('7');
+    await expect(page.locator('#modal-region')).toContainText('Diminished');
+    await page.keyboard.press('4');
     await expect(page.locator('#modal-region')).toContainText('F Major');
     await button('保留和弦');
     assert.equal(await page.locator('[data-creation-note]').count(), 3);
@@ -83,7 +85,7 @@ try {
     await page.keyboard.press('Space');
     assert.deepEqual(errors, []);
     console.log(
-        'PASS sphere walking, nearby numbered note, overhead chord, retention and exploration',
+        'PASS sphere walking, region-wide numbered note, overhead chord, retention and exploration',
     );
 } catch (error) {
     await page.screenshot({ path: artifactPath('player', 'failure.png') });

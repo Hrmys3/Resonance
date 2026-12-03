@@ -153,3 +153,16 @@ test('diminished triads survive composition save and restore', () => {
     assert.equal(restored.identify(ids).type, 'diminished');
     assert.deepEqual(restored.sequence, [chord.id]);
 });
+
+test('triads and sevenths with shared voices remain distinct and restore safely', () => {
+    const model = new Composition();
+    const ids = [60, 64, 67, 71].map((pitch) => model.add(pitch, [10, 0, 0]).id);
+    const triad = model.combine(ids.slice(0, 3));
+    const seventh = model.combine(ids);
+    assert.notEqual(triad.id, seventh.id);
+    model.append(seventh.id);
+    const restored = new Composition();
+    assert.equal(restored.restore(model.snapshot()), true);
+    assert.equal(restored.identify(seventh.notes).type, 'major7');
+    assert.equal(restored.chords.length, 2);
+});

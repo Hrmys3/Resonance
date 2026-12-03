@@ -1,4 +1,17 @@
-export type ChordType = 'major' | 'minor' | 'diminished';
+export const chordDefinitions = {
+    major: { intervals: [0, 4, 7], name: 'Major', label: '大三和弦' },
+    minor: { intervals: [0, 3, 7], name: 'Minor', label: '小三和弦' },
+    diminished: { intervals: [0, 3, 6], name: 'Diminished', label: '减三和弦' },
+    augmented: { intervals: [0, 4, 8], name: 'Augmented', label: '增三和弦' },
+    major7: { intervals: [0, 4, 7, 11], name: 'Major 7', label: '大七和弦' },
+    dominant7: { intervals: [0, 4, 7, 10], name: 'Dominant 7', label: '属七和弦' },
+    minor7: { intervals: [0, 3, 7, 10], name: 'Minor 7', label: '小七和弦' },
+    halfDiminished7: { intervals: [0, 3, 6, 10], name: 'Half-diminished 7', label: '半减七和弦' },
+    diminished7: { intervals: [0, 3, 6, 9], name: 'Diminished 7', label: '减七和弦' },
+    minorMajor7: { intervals: [0, 3, 7, 11], name: 'Minor Major 7', label: '小大七和弦' },
+    augmentedMajor7: { intervals: [0, 4, 8, 11], name: 'Augmented Major 7', label: '增大七和弦' },
+} as const;
+export type ChordType = keyof typeof chordDefinitions;
 export interface Chord {
     root: number;
     type: ChordType;
@@ -51,22 +64,25 @@ export function identifyInterval(a: number, b: number) {
 }
 export function createChord(root: number, type: ChordType): Chord {
     assertMidi(root);
-    const intervals = type === 'major' ? [0, 4, 7] : type === 'minor' ? [0, 3, 7] : [0, 3, 6];
+    const intervals = [...chordDefinitions[type].intervals];
     return {
         root,
         type,
         intervals,
         notes: intervals.map((i) => assertMidi(root + i)),
-        name: `${names[root % 12]} ${type === 'major' ? 'Major' : type === 'minor' ? 'Minor' : 'Diminished'}`,
+        name: `${names[root % 12]} ${chordDefinitions[type].name}`,
     };
 }
 export function identifyChord(notes: readonly number[]): Chord | null {
     const classes = [...new Set(notes.map((n) => assertMidi(n) % 12))];
-    if (classes.length !== 3) return null;
+    if (![3, 4].includes(classes.length)) return null;
     for (const root of classes) {
-        for (const type of ['major', 'minor', 'diminished'] as const) {
+        for (const type of Object.keys(chordDefinitions) as ChordType[]) {
             const chord = createChord(root, type);
-            if (chord.intervals.every((i) => classes.includes((root + i) % 12))) {
+            if (
+                chord.intervals.length === classes.length &&
+                chord.intervals.every((i) => classes.includes((root + i) % 12))
+            ) {
                 return {
                     ...chord,
                     root: Math.min(...notes.filter((n) => n % 12 === root)),

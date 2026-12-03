@@ -6,7 +6,7 @@ import { Entity } from '../entities/Entity';
 import { MusicalObject } from '../entities/MusicalObject';
 import { AudioManager } from '../audio/AudioManager';
 import { ParticleSystem } from '../particles/ParticleSystem';
-import { getNoteName, majorScale } from '../music/MusicTheory';
+import { getNoteName } from '../music/MusicTheory';
 import { PlanetFormation } from '../world/PlanetFormation';
 
 export class CreationWorld {
@@ -77,8 +77,8 @@ export class CreationWorld {
             audio,
             particles,
             (pitches, positions) => {
-                if (this.model.notes.length > 13 || this.model.chords.length >= 8)
-                    throw new Error('空间不足：保留和弦需要三个音符位置和一个和弦位置。');
+                if (this.model.notes.length + pitches.length > 16 || this.model.chords.length >= 8)
+                    throw new Error('空间不足：保留和弦需要足够的音符位置和一个和弦位置。');
                 const notes = pitches.map((pitch, i) =>
                     this.model.add(
                         pitch,
@@ -112,8 +112,11 @@ export class CreationWorld {
         this.panel.style.cssText =
             'position:absolute;right:24px;top:24px;width:310px;padding:16px;background:#10232eed;z-index:5;border:1px solid #34505c;border-radius:8px';
         this.panel.innerHTML = `<h2 style="font-size:16px">创作你的音乐世界</h2>
-            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>WASD 探索调式区域，用 1–7 演奏附近晶体；站到晶体下按空格。鼠标可远距离点击晶体。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三个音组合成和弦。</p>
-            <label>音高 <select id="creation-pitch" aria-label="音高">${majorScale(60, true)
+            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>WASD 探索调式区域，用 1–7 演奏三和弦，Shift＋1–7 演奏七和弦；站到晶体下按空格。鼠标可远距离点击晶体。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三或四个音组合成和弦。</p>
+            <label>音高 <select id="creation-pitch" aria-label="音高">${Array.from(
+                { length: 37 },
+                (_, i) => 48 + i,
+            )
                 .map((n) => `<option value="${n}">${getNoteName(n)}</option>`)
                 .join('')}</select></label>
             <button id="creation-apply">修改选中音高</button>
@@ -258,9 +261,9 @@ export class CreationWorld {
         if (hit) {
             const [id, node] = hit;
             if (this.selected.has(id)) this.selected.delete(id);
-            else if (this.selected.size < 3) this.selected.add(id);
+            else if (this.selected.size < 4) this.selected.add(id);
             else {
-                this.status('已选择三个音。先取消选择再更换。');
+                this.status('已选择四个音。先取消选择再更换。');
                 return;
             }
             this.stop();
@@ -436,7 +439,7 @@ export class CreationWorld {
             const chord = this.model.chords.find((c) => c.id === id)!;
             return chord.notes
                 .reduce((sum, id) => sum.add(this.nodes.get(id)!.position), new THREE.Vector3())
-                .divideScalar(3);
+                .divideScalar(chord.notes.length);
         });
         if (points.length > 1) {
             const curve: THREE.Vector3[] = [];

@@ -1,10 +1,11 @@
+import { regionAt } from '../music/ModalRegions';
 import * as THREE from 'three';
 import { walkable, triggerDistance } from './Movement';
 
 export interface Playable {
     position: THREE.Vector3;
     note: number;
-    play: () => void;
+    play: (seventh?: boolean) => void;
     region?: number;
 }
 
@@ -110,13 +111,15 @@ export class Traveler {
                         ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName))
                 )
                     return;
-                const key = event.key.toLowerCase();
+                const key = /^(Digit|Numpad)[1-7]$/.test(event.code)
+                    ? event.code.at(-1)!
+                    : event.key.toLowerCase();
                 if (!'wasd'.includes(key) && key !== ' ' && !/^[1-7]$/.test(key)) return;
                 if (key.length !== 1) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 if ('wasd'.includes(key)) this.keys.add(key);
-                else if (!event.repeat) this.trigger(key);
+                else if (!event.repeat) this.trigger(key, event.shiftKey);
             },
             true,
         );
@@ -179,21 +182,30 @@ export class Traveler {
     private degree(object: Playable) {
         return [0, 2, 4, 5, 7, 9, 11].indexOf(object.note % 12) + 1;
     }
-    private trigger(key: string) {
-        const nearby = this.objects.filter(
-            (object) => this.distanceTo(object.position) <= (key === ' ' ? 0.9 : 3),
+    private keyboardAvailable(object: Playable) {
+        if (!this.sphere) return this.distanceTo(object.position) <= 3;
+        const relative = this.position.clone().sub(this.center);
+        return object.region === regionAt(relative.x, relative.z, relative.y);
+    }
+    private trigger(key: string, seventh = false) {
+        const eligible = this.objects.filter((object) =>
+            key === ' ' ? this.distanceTo(object.position) <= 0.9 : this.keyboardAvailable(object),
         );
-        const object = nearby
+        const object = eligible
             .filter((object) => key === ' ' || this.degree(object) === Number(key))
             .sort((a, b) => this.distanceTo(a.position) - this.distanceTo(b.position))[0];
         if (object) {
-            object.play();
+            object.play(key === ' ' ? undefined : this.sphere ? seventh : undefined);
             this.energy = 1;
             this.noticeTime = 0;
         } else {
             this.noticeTime = 2;
             this.notice =
-                key === ' ' ? '走到晶体正下方，再按空格。' : '对应音符不在附近，靠近发光晶体。';
+                key === ' '
+                    ? '走到晶体正下方，再按空格。'
+                    : this.sphere
+                      ? '切换到调式探索后，用 1–7 演奏当前区域音符。'
+                      : '对应音符不在附近，靠近发光晶体。';
         }
     }
     update(
@@ -299,8 +311,8 @@ export class Traveler {
             label.hidden = point.z > 1 || !facing;
             label.style.left = `${((point.x + 1) * innerWidth) / 2}px`;
             label.style.top = `${((1 - point.y) * innerHeight) / 2 - 24}px`;
-            label.style.opacity = distance <= 3 ? '1' : '0.35';
-            label.textContent = `${distance <= 0.9 ? '空格 · ' : ''}${this.degree(object) || '♪'}`;
+            label.style.opacity = this.keyboardAvailable(object) || distance <= 0.9 ? '1' : '0.35';
+            label.textContent = `${distance <= 0.9 ? '空格 · ' : ''}${this.sphere && object.region === undefined ? '♪' : this.degree(object) || '♪'}`;
         });
         const underneath = objects.some((object) => this.distanceTo(object.position) <= 0.9);
         this.noticeTime = Math.max(0, this.noticeTime - dt);
@@ -309,7 +321,9 @@ export class Traveler {
                 ? this.notice
                 : underneath
                   ? '空格：演奏头顶晶体 · WASD 移动'
-                  : 'WASD 移动 · 拖动环绕 · 1–7 演奏附近音符 · 空格演奏头顶晶体';
+                  : this.sphere
+                    ? 'WASD 移动 · 1–7 三和弦 · Shift＋1–7 七和弦 · 空格演奏头顶晶体'
+                    : 'WASD 移动 · 拖动环绕 · 1–7 演奏附近音符 · 空格演奏头顶晶体';
         this.canvas.dataset.cameraPosition = this.camera.position.toArray().join(',');
         this.canvas.dataset.playerPosition = this.position
             .toArray()

@@ -69,15 +69,39 @@ try {
     for (let i = 0; i < 6; i++) await page.keyboard.press('Enter');
     await expect(page.locator('#modal-dialogue')).toBeHidden();
     const regions = new Set();
-    for (const index of [3, 10, 17]) {
+    for (const index of [3, 10, 17, 38, 31, 24, 45, 52, 59]) {
         await walkTo(page, await target(index), true);
         regions.add((await page.locator('#modal-region').textContent()).split(' · ')[0]);
+        await page.keyboard.press('1');
+        await expect(page.locator('#modal-region')).toContainText(
+            {
+                3: 'C Major',
+                10: 'A Minor',
+                17: 'D Minor',
+                24: 'E Minor',
+                31: 'D Major',
+                38: 'G Major',
+                45: 'B Diminished',
+                52: 'E Minor',
+                59: 'A Minor',
+            }[index],
+        );
     }
+    await page.keyboard.press('Shift+Digit1');
+    await expect(page.locator('#modal-region')).toContainText('Minor Major 7');
+    await page.keyboard.press('Digit1');
+    await expect(page.locator('#modal-region')).not.toContainText('Minor Major 7');
+    await page.locator('#modal-chord-mode').click();
+    await expect(page.locator('#modal-chord-mode')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Space');
+    await expect(page.locator('#modal-region')).toContainText('7');
+    await expect(page.locator('#modal-transition-replay')).toBeEnabled();
+    await page.locator('#modal-transition-replay').click();
     await page.screenshot({ path: artifactPath('modal', 'regions.png') });
-    assert.equal(regions.size, 3, JSON.stringify([...regions]));
+    assert.equal(regions.size, 9, JSON.stringify([...regions]));
     assert.deepEqual(errors, []);
     console.log(
-        'PASS modal regions, keyboard triads, dialogue queue/review, diminished save and sequence',
+        'PASS nine regions, triads/sevenths, overhead mode, transition replay, dialogue queue/review and saved sequence',
     );
 } finally {
     await browser.close();
