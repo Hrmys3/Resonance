@@ -1,9 +1,11 @@
+import { TonalityPanel } from '../ui/TonalityPanel';
 import * as THREE from 'three';
 import {
     modalRegions,
     regionAt,
     modalChord,
     modalSource,
+    mixtureSource,
     modulationSource,
     regionBounds,
     regionDirection,
@@ -18,15 +20,12 @@ export class ModalExplorer {
         position: THREE.Vector3;
         note: number;
         region: number;
+        slot: number;
         play: (seventh?: boolean) => void;
     }[] = [];
+    private tonality: TonalityPanel;
     private instruments = new THREE.Group();
     private playerRegion = 0;
-    degree(note: number) {
-        return (
-            modalRegions[this.playerRegion].notes.findIndex((pitch) => pitch % 12 === note % 12) + 1
-        );
-    }
     followPlayer(position: THREE.Vector3) {
         const relative = position.clone().sub(this.center);
         this.playerRegion = regionAt(relative.x, relative.z, relative.y);
@@ -54,6 +53,7 @@ export class ModalExplorer {
     }
     enabled = true;
     private active = false;
+    private available = false;
     private seventh = false;
     private stableRegion?: number;
     private candidateRegion = -1;
@@ -81,6 +81,7 @@ export class ModalExplorer {
     private hint = document.createElement('small');
     private badge = document.createElement('div');
     private saved = false;
+    private tuningNotice = '';
 
     constructor(
         scene: THREE.Scene,
@@ -89,8 +90,36 @@ export class ModalExplorer {
         private particles: ParticleSystem,
         private retain: (notes: number[], positions: THREE.Vector3[]) => void,
     ) {
+        this.tonality = new TonalityPanel(
+            (notes) => {
+                this.audio.playChord(notes, {
+                    positions: notes.map(() => this.anchor.clone()),
+                    velocity: 0.45,
+                });
+                this.regionPulse = 1;
+                this.particles.burst(
+                    this.anchor,
+                    new THREE.Color(modalRegions[this.playerRegion].color),
+                    20,
+                    0.4,
+                );
+            },
+            (region, saved) => {
+                this.refreshNotes();
+                this.current = this.reading = this.pending = undefined;
+                this.lastTransition = undefined;
+                this.transitionCues = [];
+                this.region = region;
+                this.anchor
+                    .copy(new THREE.Vector3(...regionDirection(region)))
+                    .multiplyScalar(10.12)
+                    .add(this.center);
+                this.play(0);
+                this.tuningNotice = saved ? '' : ' · 调性仅在本次会话生效';
+            },
+        );
         for (let region = 0; region < modalRegions.length; region++) {
-            for (let degree = 0; degree < 7; degree++) {
+            for (let degree = 0; degree < 10; degree++) {
                 const direction = new THREE.Vector3(...regionDirection(region, degree));
                 const position = direction.clone().multiplyScalar(12.1).add(center);
                 const mesh = new THREE.Mesh(
@@ -102,7 +131,8 @@ export class ModalExplorer {
                 this.instruments.add(mesh);
                 this.notes.push({
                     position,
-                    note: modalRegions[region].notes[degree],
+                    note: modalChord(region, degree).notes[0],
+                    slot: (degree + 1) % 10,
                     region,
                     play: (seventh = this.seventh) => {
                         this.region = region;
@@ -218,7 +248,10 @@ export class ModalExplorer {
         };
         const toolbar = document.createElement('div');
         toolbar.id = 'modal-toolbar';
-        toolbar.append(modeButton, replayButton);
+        const tonalityButton = document.createElement('button');
+        tonalityButton.textContent = '选择调性 · R';
+        tonalityButton.onclick = () => this.openTonality();
+        toolbar.append(modeButton, replayButton, tonalityButton);
         document.body.append(toolbar);
         this.badge.id = 'modal-region';
         document.body.append(this.box, this.badge);
@@ -226,7 +259,7 @@ export class ModalExplorer {
             'keydown',
             (event) => {
                 if (
-                    !this.active ||
+                    (!this.active && !(this.available && event.key.toLowerCase() === 'r')) ||
                     event.ctrlKey ||
                     event.metaKey ||
                     event.altKey ||
@@ -235,14 +268,33 @@ export class ModalExplorer {
                 )
                     return;
                 const key = event.key.toLowerCase();
-                if (!['e', 'enter'].includes(key)) return;
+                if (!['e', 'enter', 'escape', 'r'].includes(key)) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 if (event.repeat) return;
-                this.advance();
+                if (key === 'r') this.openTonality();
+                else if (key === 'escape') this.reading = this.pending = undefined;
+                else this.advance();
             },
             true,
         );
+    }
+    private openTonality() {
+        this.anchor
+            .copy(new THREE.Vector3(...regionDirection(this.playerRegion)))
+            .multiplyScalar(10.12)
+            .add(this.center);
+        this.tonality.show(this.playerRegion);
+    }
+    private refreshNotes() {
+        this.notes.forEach(
+            (object, i) => (object.note = modalChord(object.region, i % 10).notes[0]),
+        );
+    }
+    resetTonalities() {
+        this.tuningNotice = '';
+        this.tonality.reset();
+        this.refreshNotes();
     }
     select(position: THREE.Vector3) {
         this.anchor.copy(position);
@@ -351,6 +403,7 @@ export class ModalExplorer {
         }
     }
     reset() {
+        this.tonality.close();
         this.current = this.reading = this.pending = undefined;
         this.seventh = false;
         const modeButton = document.getElementById('modal-chord-mode')!;
@@ -364,6 +417,7 @@ export class ModalExplorer {
         this.transitionCues = [];
     }
     update(dt: number, camera: THREE.Camera, active: boolean) {
+        this.available = active;
         this.active = active && this.enabled;
         document.body.classList.toggle('modal-exploring', this.active);
         this.regions.visible = this.active;
@@ -378,10 +432,12 @@ export class ModalExplorer {
         this.badge.dataset.region = String(this.playerRegion);
         this.badge.hidden = !this.active;
         if (!this.active) {
+            if (!this.available && this.tonality.open) this.tonality.close();
             this.candidateAge = 0;
             this.transitionCues = [];
             return;
         }
+        if (this.tonality.open) return;
         if (this.stableRegion === undefined) this.stableRegion = this.playerRegion;
         if (this.candidateRegion !== this.playerRegion) {
             this.candidateRegion = this.playerRegion;
@@ -417,7 +473,7 @@ export class ModalExplorer {
                 (((object as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity =
                     i === this.playerRegion ? 0.24 + this.regionPulse * 0.12 : 0.08),
         );
-        this.badge.textContent = `${modalRegions[this.playerRegion].name} · WASD 探索区域 · 1–7 三和弦 · Shift＋1–7 七和弦 · 空格触发头顶晶体\n${modalRegions[this.playerRegion].spelling.map((name, i) => `${i + 1}: ${name}`).join('   ')}\n${this.current?.name ?? '选择一个音作为根音'}${this.saved ? ' · 已保留' : ''}`;
+        this.badge.textContent = `${modalRegions[this.playerRegion].name} · WASD 探索区域 · 1–0 三和弦 · Shift＋1–0 七和弦 · R 选择调性 · 空格触发头顶晶体\n${modalRegions[this.playerRegion].spelling.map((name, i) => `${i + 1}: ${name}`).join('   ')}   8 / 9 / 0: 扩展和弦\n${this.current?.name ?? '选择一个音作为根音'}${this.saved ? ' · 已保留' : ''}${this.tuningNotice}`;
         this.pulse *= Math.exp(-dt * 3);
         this.crystals.forEach((mesh, i) =>
             mesh.scale.setScalar(
@@ -431,11 +487,13 @@ export class ModalExplorer {
         if (!this.reading) return;
         this.sourceLink.href = this.reading.key.startsWith('transition:')
             ? modulationSource
-            : modalSource;
+            : Number(this.reading.key.split(':').at(-2)) >= 7
+              ? mixtureSource
+              : modalSource;
         const content = this.reading.cards[this.page];
         this.letters = Math.min(content.length, this.letters + dt * 32);
         this.text.textContent = `${this.reading.name}\n${content.slice(0, Math.floor(this.letters))}`;
-        this.hint.textContent = `${this.page + 1}/3 · E / Enter ${this.letters < content.length ? '显示全文' : this.page < 2 ? '下一页' : '关闭'}${this.pending ? ' · 有新的和弦待介绍' : ''}`;
+        this.hint.textContent = `${this.page + 1}/3 · E / Enter ${this.letters < content.length ? '显示全文' : this.page < 2 ? '下一页' : '关闭'} · Esc 关闭${this.pending ? ' · 有新的和弦待介绍' : ''}`;
         const point = this.anchor.clone().project(camera);
         this.box.style.left = `${THREE.MathUtils.clamp(((point.x + 1) * innerWidth) / 2 - 180, 16, Math.max(16, innerWidth - 700))}px`;
         this.box.style.top = `${THREE.MathUtils.clamp(((1 - point.y) * innerHeight) / 2 + 55, 85, Math.max(85, innerHeight - this.box.offsetHeight - 120))}px`;

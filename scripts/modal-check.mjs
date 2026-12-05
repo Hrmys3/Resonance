@@ -69,21 +69,21 @@ try {
     for (let i = 0; i < 6; i++) await page.keyboard.press('Enter');
     await expect(page.locator('#modal-dialogue')).toBeHidden();
     const regions = new Set();
-    for (const index of [3, 10, 17, 38, 31, 24, 45, 52, 59]) {
+    for (const index of [3, 13, 23, 53, 43, 33, 63, 73, 83]) {
         await walkTo(page, await target(index), true);
         regions.add((await page.locator('#modal-region').textContent()).split(' · ')[0]);
         await page.keyboard.press('1');
         await expect(page.locator('#modal-region')).toContainText(
             {
                 3: 'C Major',
-                10: 'A Minor',
-                17: 'D Minor',
-                24: 'E Minor',
-                31: 'D Major',
-                38: 'G Major',
-                45: 'B Diminished',
-                52: 'E Minor',
-                59: 'A Minor',
+                13: 'A Minor',
+                23: 'D Minor',
+                33: 'E Minor',
+                43: 'D Major',
+                53: 'G Major',
+                63: 'B Diminished',
+                73: 'E Minor',
+                83: 'A Minor',
             }[index],
         );
     }

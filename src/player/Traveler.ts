@@ -7,6 +7,7 @@ export interface Playable {
     note: number;
     play: (seventh?: boolean) => void;
     region?: number;
+    slot?: number;
 }
 
 export class Traveler {
@@ -104,6 +105,7 @@ export class Traveler {
             (event) => {
                 if (
                     !this.enabled ||
+                    document.body.classList.contains('tonality-selecting') ||
                     event.altKey ||
                     event.ctrlKey ||
                     event.metaKey ||
@@ -111,10 +113,10 @@ export class Traveler {
                         ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName))
                 )
                     return;
-                const key = /^(Digit|Numpad)[1-7]$/.test(event.code)
+                const key = /^(Digit|Numpad)[0-9]$/.test(event.code)
                     ? event.code.at(-1)!
                     : event.key.toLowerCase();
-                if (!'wasd'.includes(key) && key !== ' ' && !/^[1-7]$/.test(key)) return;
+                if (!'wasd'.includes(key) && key !== ' ' && !/^[0-9]$/.test(key)) return;
                 if (key.length !== 1) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -192,7 +194,7 @@ export class Traveler {
             key === ' ' ? this.distanceTo(object.position) <= 0.9 : this.keyboardAvailable(object),
         );
         const object = eligible
-            .filter((object) => key === ' ' || this.degree(object) === Number(key))
+            .filter((object) => key === ' ' || (object.slot ?? this.degree(object)) === Number(key))
             .sort((a, b) => this.distanceTo(a.position) - this.distanceTo(b.position))[0];
         if (object) {
             object.play(key === ' ' ? undefined : this.sphere ? seventh : undefined);
@@ -204,7 +206,7 @@ export class Traveler {
                 key === ' '
                     ? '走到晶体正下方，再按空格。'
                     : this.sphere
-                      ? '切换到调式探索后，用 1–7 演奏当前区域音符。'
+                      ? '切换到调式探索后，用 1–0 演奏当前区域和弦。'
                       : '对应音符不在附近，靠近发光晶体。';
         }
     }
@@ -254,6 +256,10 @@ export class Traveler {
         const move = right
             .multiplyScalar(Number(this.keys.has('d')) - Number(this.keys.has('a')))
             .addScaledVector(view, Number(this.keys.has('s')) - Number(this.keys.has('w')));
+        if (document.body.classList.contains('tonality-selecting')) {
+            this.keys.clear();
+            move.set(0, 0, 0);
+        }
         const moving = move.lengthSq() > 0;
         if (moving) {
             move.normalize();
@@ -312,7 +318,7 @@ export class Traveler {
             label.style.left = `${((point.x + 1) * innerWidth) / 2}px`;
             label.style.top = `${((1 - point.y) * innerHeight) / 2 - 24}px`;
             label.style.opacity = this.keyboardAvailable(object) || distance <= 0.9 ? '1' : '0.35';
-            label.textContent = `${distance <= 0.9 ? '空格 · ' : ''}${this.sphere && object.region === undefined ? '♪' : this.degree(object) || '♪'}`;
+            label.textContent = `${distance <= 0.9 ? '空格 · ' : ''}${this.sphere && object.region === undefined ? '♪' : (object.slot ?? (this.degree(object) || '♪'))}`;
         });
         const underneath = objects.some((object) => this.distanceTo(object.position) <= 0.9);
         this.noticeTime = Math.max(0, this.noticeTime - dt);
@@ -322,7 +328,7 @@ export class Traveler {
                 : underneath
                   ? '空格：演奏头顶晶体 · WASD 移动'
                   : this.sphere
-                    ? 'WASD 移动 · 1–7 三和弦 · Shift＋1–7 七和弦 · 空格演奏头顶晶体'
+                    ? 'WASD 移动 · 1–0 三和弦 · Shift＋1–0 七和弦 · R 选择调性 · 空格演奏头顶晶体'
                     : 'WASD 移动 · 拖动环绕 · 1–7 演奏附近音符 · 空格演奏头顶晶体';
         this.canvas.dataset.cameraPosition = this.camera.position.toArray().join(',');
         this.canvas.dataset.playerPosition = this.position

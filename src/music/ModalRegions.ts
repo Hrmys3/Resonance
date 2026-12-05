@@ -74,16 +74,68 @@ const definitions = [
         '这里固定使用上行型：升高第六、七级。传统旋律小调下行常恢复自然小调，爵士应用也常上下行使用同一套上行型音。',
     ],
 ] as const;
-export const modalRegions = definitions.map(
-    ([name, root, intervals, spelling, color, background]) => ({
-        name,
+export const tonicNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+export const modeNames = definitions.map(([name]) => name.slice(name.indexOf(' ') + 1));
+export interface RegionSetting {
+    tonic: number;
+    mode: number;
+}
+export const defaultRegionSettings: RegionSetting[] = definitions.map(([, root], mode) => ({
+    tonic: root % 12,
+    mode,
+}));
+export function validRegionSetting(value: unknown): value is RegionSetting {
+    const setting = value as RegionSetting | null;
+    return (
+        !!setting &&
+        Number.isInteger(setting.tonic) &&
+        setting.tonic >= 0 &&
+        setting.tonic < 12 &&
+        Number.isInteger(setting.mode) &&
+        setting.mode >= 0 &&
+        setting.mode < definitions.length
+    );
+}
+export function buildRegion(setting: RegionSetting, region: number) {
+    if (!validRegionSetting(setting) || !defaultRegionSettings[region])
+        throw new RangeError('Invalid region setting');
+    const definition = definitions[setting.mode];
+    const unchanged = setting.tonic === definition[1] % 12;
+    const root = unchanged ? definition[1] : 60 + setting.tonic;
+    const notes = definition[2].map((interval) => root + interval);
+    const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const naturals = [0, 2, 4, 5, 7, 9, 11];
+    const first = letters.indexOf(tonicNames[setting.tonic][0]);
+    const spelling = notes.map((note, i) => {
+        const letter = (first + i) % 7;
+        const accidental = ((note - naturals[letter] + 18) % 12) - 6;
+        return (
+            letters[letter] + (accidental > 0 ? '#'.repeat(accidental) : 'b'.repeat(-accidental))
+        );
+    });
+    return {
+        ...setting,
+        name: `${tonicNames[setting.tonic]} ${modeNames[setting.mode]}`,
         root,
-        notes: intervals.map((i) => root + i),
-        spelling: spelling.split(' '),
-        color,
-        background,
-    }),
-);
+        notes,
+        spelling: unchanged ? definition[3].split(' ') : spelling,
+        color: definitions[region][4],
+        background: unchanged
+            ? definition[5]
+            : `${modeNames[setting.mode]}：以 ${tonicNames[setting.tonic]} 为中心，音阶为 ${spelling.join('、')}。各级距主音的半音数为 ${definition[2].join('、')}；比较主和弦与其他级数的连接。`,
+    };
+}
+export const modalRegions = defaultRegionSettings.map(buildRegion);
+export function configureRegion(region: number, setting: RegionSetting) {
+    modalRegions[region] = buildRegion(setting, region);
+}
+export function restoreRegionSettings(value: unknown) {
+    defaultRegionSettings.forEach((fallback, region) => {
+        const setting = Array.isArray(value) ? value[region] : undefined;
+        configureRegion(region, validRegionSetting(setting) ? setting : fallback);
+    });
+}
+export const mixtureSource = 'https://viva.pressbooks.pub/openmusictheory/chapter/modal-mixture/';
 export const modalSource =
     'https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/';
 export const modulationSource =
@@ -110,7 +162,7 @@ export function regionBounds(index: number) {
 }
 export function regionDirection(index: number, degree = 3) {
     const y = 2 / 3 - (Math.floor(index / 3) * 2) / 3;
-    const angle = (((index % 3) + 0.5) * Math.PI * 2) / 3 + (degree - 3) * 0.16;
+    const angle = (((index % 3) + 0.5) * Math.PI * 2) / 3 + (degree - 4.5) * 0.12;
     const radius = Math.sqrt(1 - y * y);
     return [Math.cos(angle) * radius, y, Math.sin(angle) * radius] as const;
 }
@@ -121,10 +173,11 @@ export function modalChord(region: number, degree: number, seventh = false) {
         region >= modalRegions.length ||
         !Number.isInteger(degree) ||
         degree < 0 ||
-        degree > 6
+        degree > 9
     )
         throw new RangeError('Invalid region or degree');
     const mode = modalRegions[region];
+    if (degree >= 7) return extraChord(region, degree, seventh);
     const indices = (seventh ? [0, 2, 4, 6] : [0, 2, 4]).map((offset) => degree + offset);
     const notes = indices.map((i) => mode.notes[i % 7] + Math.floor(i / 7) * 12);
     const chord = identifyChord(notes)!;
@@ -139,11 +192,17 @@ export function modalChord(region: number, degree: number, seventh = false) {
     if (chord.type === 'minorMajor7') numeral = roman.toLowerCase() + '(maj7)';
     if (chord.type === 'augmentedMajor7') numeral = roman + '+maj7';
     const name = `${mode.spelling[degree]} ${chordDefinitions[chord.type].name} · ${numeral}`;
-    const noteNames = indices.map(
-        (i, j) => `${mode.spelling[i % 7]}${Math.floor(notes[j] / 12) - 1}`,
-    );
+    const noteNames = indices.map((i, j) => {
+        const spelling = mode.spelling[i % 7];
+        const natural = [0, 2, 4, 5, 7, 9, 11]['CDEFGAB'.indexOf(spelling[0])];
+        const accidental = [...spelling.slice(1)].reduce(
+            (sum, symbol) => sum + (symbol === '#' ? 1 : -1),
+            0,
+        );
+        return `${spelling}${(notes[j] - natural - accidental) / 12 - 1}`;
+    });
     return {
-        key: `${region}:${degree}:${seventh ? '7' : '3'}`,
+        key: `${region}:${mode.tonic}:${mode.mode}:${degree}:${seventh ? '7' : '3'}`,
         region,
         degree,
         seventh,
@@ -161,6 +220,70 @@ export function modalChord(region: number, degree: number, seventh = false) {
         ],
     };
 }
+function extraChord(region: number, degree: number, seventh: boolean) {
+    const mode = modalRegions[region];
+    const majorColor = mode.notes[2] - mode.root === 4;
+    const fourthMajor = mode.notes[3] - mode.root === 5 && mode.notes[5] - mode.notes[3] === 4;
+    const options: {
+        offset: number;
+        minor: boolean;
+        label: string;
+        source: string;
+        dominant?: boolean;
+    }[] = majorColor
+        ? [
+              { offset: 0, minor: true, label: 'i', source: '借用同主音自然小调的主和弦。' },
+              { offset: 8, minor: false, label: '♭VI', source: '借用同主音自然小调的降六级和弦。' },
+              { offset: 5, minor: true, label: 'iv', source: '借用同主音自然小调的小下属和弦。' },
+          ]
+        : [
+              {
+                  offset: 0,
+                  minor: false,
+                  label: 'I',
+                  source: '借用同主音大调的主和弦，比较大小三度的变化。',
+              },
+              {
+                  offset: 5,
+                  minor: fourthMajor,
+                  label: fourthMajor ? 'iv' : 'IV',
+                  source: fourthMajor
+                      ? '借用同主音自然小调的小下属和弦。'
+                      : '借用同主音大调的大下属和弦。',
+              },
+              {
+                  offset: 2,
+                  minor: false,
+                  label: 'V/V',
+                  dominant: true,
+                  source: '扩展为副属和弦：指向主音上方纯五度的大和弦。该目标在部分调式中也属于外来和弦，试听后可回到主和弦比较。',
+              },
+          ];
+    const option = options[degree - 7];
+    const type = option.minor
+        ? seventh
+            ? 'minor7'
+            : 'minor'
+        : seventh
+          ? option.dominant
+              ? 'dominant7'
+              : 'major7'
+          : 'major';
+    const chord = createChord(mode.root + option.offset, type);
+    return {
+        key: `${region}:${mode.tonic}:${mode.mode}:${degree}:${seventh ? '7' : '3'}`,
+        region,
+        degree,
+        seventh,
+        notes: chord.notes,
+        name: `${chord.name} · ${option.label}${seventh ? '（七和弦）' : ''} · 扩展`,
+        cards: [
+            `${mode.name} · ${chord.name}\n${option.source}\n这是扩展／借用和弦，不是本区域七级音阶内的和弦。`,
+            `根音以上各音距根音 ${chord.intervals.slice(1).join('、')} 个半音。按 ${degree === 9 ? '0' : degree + 1} 听三和弦，Shift＋同键听七和弦。`,
+            '先演奏 1，再演奏这个和弦，最后回到 1。借用带来新的色彩与张力，单个外来和弦不意味着已经转调。',
+        ],
+    };
+}
 export type ModalChord = ReturnType<typeof modalChord>;
 
 export function regionTransition(from: number, to: number) {
@@ -172,7 +295,7 @@ export function regionTransition(from: number, to: number) {
         (chord) => chord.notes.every((n) => b.notes.some((m) => m % 12 === n % 12)),
     );
     // Only the major/minor arrivals use a tonal dominant. Modal arrivals retain their scale.
-    const tonal = [0, 1, 7, 8].includes(to);
+    const tonal = [0, 1, 7, 8].includes(b.mode);
     const arrival = modalChord(to, 0).notes;
     const bridge = tonal
         ? createChord(b.root + 7, 'dominant7').notes
@@ -180,13 +303,16 @@ export function regionTransition(from: number, to: number) {
     return {
         name: `${a.name} → ${b.name}`,
         chords: [modalChord(from, 0).notes, bridge, arrival],
-        text: sameRoot
-            ? '主音保持不变，音阶结构改变：这是同主音的调式／音阶转换，不必称为转调。'
-            : sameCollection
-              ? '音集相同，中心音改变：这是调式中心的转换。留意新的反复落点，而不只是白键音的次序。'
-              : tonal
-                ? '中心音与音集发生变化。听旧中心、新调属七和弦、新主和弦的连接；中间允许出现区域外的音来准备新调。'
-                : '中心音与音集发生变化。通过连接和弦进入新的调式中心；这不等同于每次换一个和弦都发生转调。',
+        text:
+            sameRoot && sameCollection
+                ? '两个区域共享主音与音集，这次移动没有改变调性。可以比较它们在空间中的声音位置。'
+                : sameRoot
+                  ? '主音保持不变，音阶结构改变：这是同主音的调式／音阶转换，不必称为转调。'
+                  : sameCollection
+                    ? '音集相同，中心音改变：这是调式中心的转换。留意新的反复落点，而不只是白键音的次序。'
+                    : tonal
+                      ? '中心音与音集发生变化。听旧中心、新调属七和弦、新主和弦的连接；中间允许出现区域外的音来准备新调。'
+                      : '中心音与音集发生变化。通过连接和弦进入新的调式中心；这不等同于每次换一个和弦都发生转调。',
         bridgeName: identifyChord(bridge)!.name,
     };
 }

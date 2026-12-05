@@ -921,7 +921,7 @@ function frame(now: number) {
             playable,
             (object) =>
                 spherical
-                    ? creation!.degree(object.note)
+                    ? (object.slot ?? 0)
                     : [0, 2, 4, 5, 7, 9, 11].indexOf(object.note % 12) + 1,
         );
         if (active) controls.target.copy(traveler.position);

@@ -91,7 +91,7 @@ test('all twenty-one regional triads stay in their scale with correct qualities'
         }
     }
     assert.deepEqual(modal.modalChord(0, 6).notes, [71, 74, 77]);
-    assert.throws(() => modal.modalChord(0, 7));
+    assert.throws(() => modal.modalChord(0, 10));
 });
 test('planet longitude selects three stable regions', () => {
     for (let i = 0; i < 3; i++) {
@@ -125,7 +125,7 @@ test('nine regions produce all 126 scale-based triads and sevenths', () => {
 });
 test('all fixed crystals lie inside their nine equal-area patches', () => {
     for (let region = 0; region < 9; region++)
-        for (let degree = 0; degree < 7; degree++) {
+        for (let degree = 0; degree < 10; degree++) {
             const [x, y, z] = modal.regionDirection(region, degree);
             assert.equal(modal.regionAt(x, z, y), region);
             const bounds = modal.regionBounds(region);
@@ -153,4 +153,68 @@ test('region transitions distinguish shared roots, shared collections and tonal 
             assert.ok(
                 modal.regionTransition(from, to).chords.every((notes) => m.identifyChord(notes)),
             );
+});
+
+test('all 108 tonalities provide ten distinct triads and matching seventh chords', () => {
+    try {
+        for (let mode = 0; mode < 9; mode++)
+            for (let tonic = 0; tonic < 12; tonic++) {
+                modal.configureRegion(0, { tonic, mode });
+                const signatures = new Set();
+                for (let degree = 0; degree < 10; degree++) {
+                    const triad = modal.modalChord(0, degree);
+                    const seventh = modal.modalChord(0, degree, true);
+                    assert.equal(triad.notes.length, 3);
+                    assert.equal(seventh.notes.length, 4);
+                    assert.deepEqual(seventh.notes.slice(0, 3), triad.notes);
+                    assert.ok(m.identifyChord(triad.notes));
+                    assert.ok(m.identifyChord(seventh.notes));
+                    signatures.add(
+                        triad.notes
+                            .map((n) => n % 12)
+                            .sort((a, b) => a - b)
+                            .join(','),
+                    );
+                    if (degree >= 7) assert.match(triad.cards[0], /借用|副属/);
+                }
+                assert.equal(signatures.size, 10, `${tonic}:${mode}`);
+            }
+    } finally {
+        modal.restoreRegionSettings(null);
+    }
+});
+
+test('regional tonality restore validates data, preserves other regions and updates transition targets', () => {
+    try {
+        const original = modal.modalChord(1, 0).notes;
+        modal.configureRegion(0, { tonic: 9, mode: 7 });
+        assert.deepEqual(modal.modalChord(0, 0).notes, [69, 72, 76]);
+        assert.deepEqual(modal.modalChord(1, 0).notes, original);
+        assert.deepEqual(modal.regionTransition(1, 0).chords[2], [69, 72, 76]);
+        const saved = JSON.parse(
+            JSON.stringify(modal.modalRegions.map(({ tonic, mode }) => ({ tonic, mode }))),
+        );
+        modal.restoreRegionSettings(null);
+        modal.restoreRegionSettings(saved);
+        assert.equal(modal.modalRegions[0].mode, 7);
+        assert.equal(modal.modalRegions[0].tonic, 9);
+        modal.restoreRegionSettings([{ tonic: 12, mode: 0 }, null, { tonic: 2, mode: 99 }]);
+        assert.equal(modal.modalRegions[0].tonic, 0);
+        assert.equal(modal.modalRegions[1].tonic, 9);
+        assert.equal(modal.modalRegions[2].mode, 2);
+        assert.throws(() => modal.configureRegion(0, { tonic: NaN, mode: 0 }));
+    } finally {
+        modal.restoreRegionSettings(null);
+    }
+});
+
+test('transposed enharmonic note labels retain their written octave', () => {
+    try {
+        modal.configureRegion(0, { tonic: 6, mode: 4 });
+        assert.match(modal.modalChord(0, 3).cards[0], /B#4/);
+        modal.configureRegion(1, { tonic: 6, mode: 4 });
+        assert.match(modal.regionTransition(0, 1).text, /没有改变调性/);
+    } finally {
+        modal.restoreRegionSettings(null);
+    }
 });

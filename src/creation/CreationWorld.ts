@@ -22,9 +22,6 @@ export class CreationWorld {
     followPlayer(position: THREE.Vector3) {
         this.explorer.followPlayer(position);
     }
-    degree(note: number) {
-        return this.explorer.degree(note);
-    }
     canPlay(ray: THREE.Raycaster) {
         return !!this.hit(ray) || (this.explorer.enabled && this.explorer.hasHit(ray));
     }
@@ -112,7 +109,7 @@ export class CreationWorld {
         this.panel.style.cssText =
             'position:absolute;right:24px;top:24px;width:310px;padding:16px;background:#10232eed;z-index:5;border:1px solid #34505c;border-radius:8px';
         this.panel.innerHTML = `<h2 style="font-size:16px">创作你的音乐世界</h2>
-            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>WASD 探索调式区域，用 1–7 演奏三和弦，Shift＋1–7 演奏七和弦；站到晶体下按空格。鼠标可远距离点击晶体。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三或四个音组合成和弦。</p>
+            <button id="creation-mode">切换到手动种音</button><button id="creation-keep">保留和弦</button><button id="creation-review">回看和弦知识</button><p>WASD 探索调式区域，用 1–0 演奏三和弦，Shift＋1–0 演奏七和弦；站到晶体下按空格。鼠标可远距离点击晶体。切换到手动种音后，点击星球种下音符。拖动环绕；点晶体选音，再将三或四个音组合成和弦。</p>
             <label>音高 <select id="creation-pitch" aria-label="音高">${Array.from(
                 { length: 37 },
                 (_, i) => 48 + i,
@@ -504,6 +501,7 @@ export class CreationWorld {
         this.hover = undefined;
     }
     reset() {
+        this.explorer.resetTonalities();
         this.clear();
         this.close();
         this.entry.hidden = true;

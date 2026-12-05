@@ -30,7 +30,7 @@ const descriptions: Partial<Record<Chapter, [string, string, string]>> = {
     creation: [
         '把声音，种进你的世界。',
         '音符生长为晶体，和弦形成结构，序列连接世界。',
-        '点击区域，用 1–7 演奏 · 可切换手动种音 · 拖动环绕',
+        '1–0 演奏区域和弦 · R 选择调性 · 可切换手动种音',
     ],
 };
 
