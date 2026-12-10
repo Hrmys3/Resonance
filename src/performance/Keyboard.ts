@@ -1,8 +1,10 @@
 import { arrange, type Arrangement, type HarmonyContext } from './Arrangement';
-import { profiles, type RegionId } from './Profiles';
+import { expressionKeys, profiles, type RegionId } from './Profiles';
 import type { ConcertAudio } from './ConcertAudio';
 
 import { PressGroup } from './PressGroup';
+
+const expressionCodes = new Map(expressionKeys.map((key) => [`Key${key}`, key]));
 
 export class Keyboard {
     private group = new PressGroup();
@@ -11,7 +13,7 @@ export class Keyboard {
     private tuning = new Map<RegionId, { tonic: number; mode: string }>();
     region: RegionId = 'origin';
     enabled = false;
-    onPerformance?: () => void;
+    onPerformance?: (key: string) => void;
     pan = 0;
     constructor(private audio: ConcertAudio) {
         window.addEventListener('keydown', (e) => {
@@ -33,7 +35,7 @@ export class Keyboard {
             if (music.held) this.held.set(key, music);
             if (/^[1-7]$/.test(key)) this.context.degree = music.degree;
             this.context.previous = music.voicing;
-            if (group === 'new') this.onPerformance?.();
+            if (group === 'new') this.onPerformance?.(key);
         });
         window.addEventListener('keyup', (e) => {
             const key = this.key(e.code);
@@ -45,7 +47,7 @@ export class Keyboard {
     }
     private key(code: string) {
         if (/^(Digit|Numpad)[0-9]$/.test(code)) return code.at(-1);
-        if (/^Key[IOPJKLMN]$/.test(code)) return code.at(-1);
+        return expressionCodes.get(code);
     }
     get setting() {
         return (

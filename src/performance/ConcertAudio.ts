@@ -183,6 +183,13 @@ export class ConcertAudio {
 
     private fadeVoice(voice: Voice, now: number, tail: number) {
         if (voice.end <= now) return;
+        // Lookahead may already have queued the next note of a rolled chord.
+        // A key-up before that onset must cancel it before its source can start.
+        if (voice.start > now) {
+            voice.source.stop(now);
+            voice.end = now;
+            return;
+        }
         const param = voice.envelope.gain;
         const horizon = Math.min(voice.end, now + tail);
         // Preserve the current envelope on early key-up, including an attack still in flight.
@@ -367,6 +374,28 @@ export class ConcertAudio {
             else sequenced = span;
         }
         return held ?? sequenced;
+    }
+
+    /** Pitch center and intensity of sustained expression voices that have reached their onset. */
+    get heldExpression() {
+        const now = this.context?.currentTime ?? 0;
+        let weight = 0,
+            pitches = 0,
+            strength = 0;
+        for (const voice of this.voices) {
+            if (
+                !voice.part.held ||
+                voice.part.harmony ||
+                voice.start > now ||
+                voice.end !== Infinity
+            )
+                continue;
+            const { midi, velocity } = voice.note;
+            weight += velocity;
+            pitches += midi * velocity;
+            strength = Math.max(strength, velocity);
+        }
+        return weight > 0 ? { midi: pitches / weight, strength } : undefined;
     }
 
     get activeNotes(): number[] {

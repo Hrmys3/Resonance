@@ -34,28 +34,34 @@ export function buildBiome(id: BiomeArtId) {
         response.material = lampMaterial;
     }
 
-    function update(time: number, bloom: number, pulse: number) {
+    function update(time: number, bloom: number, pulse: number, register = 0) {
         const energy = THREE.MathUtils.clamp(pulse, 0, 1);
+        const contour = register * energy;
         growth.scale.y = 0.36 + 0.64 * THREE.MathUtils.clamp(bloom, 0, 1);
         switch (studio.motion) {
             case 'fountain':
+                response.scale.x = response.scale.z = 1 - 0.12 * contour;
                 response.scale.y = 0.71 + energy * 0.8 + Math.cos(time * 2.1) * 0.04;
                 break;
             case 'lamp':
-                if (lampMaterial) lampMaterial.emissiveIntensity = 0.1 + energy * 1.3;
+                if (lampMaterial) {
+                    lampMaterial.emissive.set('#edb36b').offsetHSL(contour * 0.035, 0, 0);
+                    lampMaterial.emissiveIntensity = 0.1 + energy * 1.3;
+                }
                 break;
             case 'chair':
-                response.rotation.x = Math.sin(time * 8.0) * energy * 0.15;
+                response.rotation.x = Math.sin(time * 8.0) * energy * 0.15 + contour * 0.035;
                 break;
             case 'strings':
-                response.rotation.z = -0.12 + Math.sin(time * 17) * energy * 0.045;
+                response.rotation.z =
+                    -0.12 + Math.sin(time * 17) * energy * 0.045 + contour * 0.023;
                 break;
             case 'reel':
-                response.rotation.y = time * 0.12 + energy * 0.62;
+                response.rotation.y = time * 0.12 + energy * 0.62 + contour * 0.2;
                 break;
             case 'curtain':
                 response.scale.x = 1 + energy * 0.065;
-                response.scale.y = 1 - energy * 0.12;
+                response.scale.y = 1 - energy * 0.12 + contour * 0.035;
                 break;
             case 'grass':
                 response.rotation.z = Math.sin(time * 0.88) * 0.01 + energy * 0.025;

@@ -25,6 +25,51 @@
         }
     ],
     "expressions": {
+        "T": {
+            "label": "Interlocking batida",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 53,
+            "held": false,
+            "steps": [
+                [0, 0, 0.76, 0.74],
+                [0.25, 1, 0.24, 0.58],
+                [0.25, 3, 0.25, 0.66],
+                [1, 2, 0.68, 0.8],
+                [1.75, 1, 0.36, 0.72],
+                [1.75, 3, 0.38, 0.72],
+                [2, 0, 0.72, 0.76],
+                [2.5, 2, 0.24, 0.6],
+                [2.5, 3, 0.24, 0.65],
+                [3, 2, 0.74, 0.8]
+            ]
+        },
+        "Y": {
+            "label": "Displaced syllables",
+            "source": "chord",
+            "instrument": "flute",
+            "register": 67,
+            "held": false,
+            "steps": [
+                [0, 1, 0.17, 0.72],
+                [0.5, 1, 0.4, 0.82],
+                [1.25, 1, 0.17, 0.64],
+                [1.75, 1, 0.26, 0.77],
+                [2.25, 1, 0.72, 0.74]
+            ]
+        },
+        "U": {
+            "label": "Rolled upper voicing",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 58,
+            "held": true,
+            "steps": [
+                [0, 1, 1, 0.61],
+                [0.115, 2, 1, 0.69],
+                [0.24, 3, 1, 0.76]
+            ]
+        },
         "I": {
             "label": "Batida upper strings",
             "source": "chord",
@@ -67,6 +112,34 @@
                 [1, 2, 1.13]
             ]
         },
+        "G": {
+            "label": "Two-beat drum sway",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 36, 0.11, 0.52],
+                [0.75, 37, 0.075, 0.46],
+                [1, 36, 0.28, 0.89],
+                [2, 36, 0.12, 0.54],
+                [2.5, 37, 0.08, 0.51],
+                [3, 36, 0.28, 0.87]
+            ]
+        },
+        "H": {
+            "label": "Moving inner voice",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 60,
+            "held": false,
+            "steps": [
+                [0, 3, 2.16, 0.75],
+                [0, 1, 0.51, 0.59],
+                [0.75, 2, 0.48, 0.65],
+                [1.5, 1, 0.69, 0.62]
+            ]
+        },
         "J": {
             "label": "Anticipated chord",
             "source": "chord",
@@ -101,6 +174,19 @@
                 [1.5, 37, 0.1],
                 [2, 42, 0.1],
                 [2.75, 37, 0.09]
+            ]
+        },
+        "B": {
+            "label": "Guitar and flute exchange",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 66,
+            "held": false,
+            "steps": [
+                [0, 1, 0.23, 0.63],
+                [0.5, 2, 0.39, 0.73],
+                [1.25, 3, 0.51, 0.66, "flute"],
+                [1.875, 2, 1.08, 0.76, "flute"]
             ]
         },
         "N": {

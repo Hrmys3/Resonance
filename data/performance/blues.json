@@ -25,6 +25,46 @@
         }
     ],
     "expressions": {
+        "T": {
+            "label": "Stop-time break",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 55,
+            "held": false,
+            "steps": [
+                [0, 0, 0.13, 0.79],
+                [0, 1, 0.11, 0.65],
+                [0, 2, 0.14, 0.71],
+                [1.5, 0, 0.14, 0.75],
+                [1.5, 2, 0.16, 0.62],
+                [2.667, 1, 0.45, 0.76]
+            ]
+        },
+        "Y": {
+            "label": "Ringing open grip",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 52,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.79],
+                [0.12, 2, 1, 0.72]
+            ]
+        },
+        "U": {
+            "label": "Descending turnaround",
+            "source": "approach",
+            "instrument": "guitar",
+            "register": 55,
+            "held": false,
+            "steps": [
+                [0, 12, 1.45, 0.66],
+                [0, 3, 0.38, 0.81],
+                [0.5, 2, 0.35, 0.68],
+                [1, 1, 0.27, 0.6],
+                [1.333, 0, 0.91, 0.89]
+            ]
+        },
         "I": {
             "label": "Thumb and fifth",
             "source": "chord",
@@ -64,6 +104,37 @@
                 [1.667, 2, 0.77]
             ]
         },
+        "G": {
+            "label": "Thumb and treble pinch",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 53,
+            "held": false,
+            "steps": [
+                [0, 0, 0.48, 0.8],
+                [0, 2, 0.65, 0.75],
+                [0.667, 1, 0.16, 0.65],
+                [1, 0, 0.44, 0.8],
+                [1.333, 2, 0.52, 0.72],
+                [2, 0, 0.41, 0.8],
+                [2, 1, 0.22, 0.7],
+                [2.667, 2, 0.31, 0.75]
+            ]
+        },
+        "H": {
+            "label": "Grace-note flick",
+            "source": "tonic",
+            "instrument": "guitar",
+            "register": 68,
+            "held": false,
+            "steps": [
+                [0, 2, 0.08, 0.57],
+                [0.07, 3, 0.67, 0.86],
+                [1.167, 4, 0.076, 0.58],
+                [1.23, 3, 0.085, 0.66],
+                [1.3, 2, 0.52, 0.84]
+            ]
+        },
         "J": {
             "label": "Shuffle low string",
             "source": "chord",
@@ -97,6 +168,22 @@
                 [1, 38, 0.17],
                 [2, 36, 0.12],
                 [3, 38, 0.17]
+            ]
+        },
+        "B": {
+            "label": "Two calls and a reply",
+            "source": "tonic",
+            "instrument": "guitar",
+            "register": 62,
+            "held": false,
+            "steps": [
+                [0, 0, 0.26, 0.81],
+                [0.333, 2, 0.42, 0.73],
+                [1, 0, 0.25, 0.74],
+                [1.333, 2, 0.41, 0.67],
+                [2, 4, 0.32, 0.83],
+                [2.5, 3, 0.17, 0.68],
+                [2.75, 0, 0.8, 0.88]
             ]
         },
         "N": {

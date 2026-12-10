@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ConcertAudio } from '../performance/ConcertAudio';
 import { Keyboard } from '../performance/Keyboard';
-import { modeNames, profiles } from '../performance/Profiles';
+import { expressionRows, modeNames, profiles } from '../performance/Profiles';
 import { atlas, centerOf, destinations, entryOf, padOf, type IslandId } from './Atlas';
 import { Lens } from './Lens';
 import { Pilot } from './Pilot';
@@ -39,8 +39,15 @@ function begin() {
     const lens = new Lens(renderer);
     const world = new World(scene);
     const pilot = new Pilot(canvas, camera, scene);
+    const inspect = new URLSearchParams(location.search).has('inspect');
+    const inspectedCues = inspect ? new Map<IslandId, Set<string>>() : undefined;
     const audio = new ConcertAudio((cue) => {
-        world.pulse(keyboard.region, 0.4 + cue.velocity * 0.9);
+        world.strike(keyboard.region, cue);
+        if (inspectedCues) {
+            const keys = inspectedCues.get(keyboard.region) ?? new Set<string>();
+            keys.add(cue.key);
+            inspectedCues.set(keyboard.region, keys);
+        }
         pilot.resonate();
     });
     const keyboard = new Keyboard(audio);
@@ -60,7 +67,6 @@ function begin() {
         element('wayfinding').append(label);
         return { id, label };
     });
-    const inspect = new URLSearchParams(location.search).has('inspect');
     let hintUntil = 0,
         noticeUntil = 0,
         teleportAt = 0,
@@ -78,8 +84,16 @@ function begin() {
         announcement.classList.add('show');
         noticeUntil = performance.now() + seconds * 1000;
     };
+    const letters = element('letters');
+    letters.replaceChildren(
+        ...expressionRows.map((row) => {
+            const line = document.createElement('span');
+            line.textContent = row.join(' ');
+            return line;
+        }),
+    );
     function showHint() {
-        element('letters').hidden = keyboard.region === 'origin';
+        letters.hidden = keyboard.region === 'origin';
         hint.hidden = false;
         hint.classList.remove('faded');
         hintUntil = performance.now() + 8000;
@@ -90,14 +104,14 @@ function begin() {
         element('place-name').textContent = atlas[id].title;
         showHint();
     }
-    keyboard.onPerformance = () => {
+    keyboard.onPerformance = (key) => {
         const known = world.session.awakened;
         world.session.perform(keyboard.region);
         if (!known && world.session.awakened) {
             pilot.reveal();
             say('Walk onto an island marker to choose where to grow.', 7);
         }
-        world.pulse(keyboard.region, 0.82);
+        world.pulse(keyboard.region, /^[0-9]$/.test(key) ? 0.82 : 0.2);
         pilot.resonate();
     };
     pilot.onTravel = (x, y) => {
@@ -252,7 +266,7 @@ function begin() {
             keyboard.enabled = true;
         }
         world.overview = pilot.overview;
-        world.update(Math.min(0.4, elapsed), now / 1000);
+        world.update(Math.min(0.4, elapsed), now / 1000, keyboard.region, audio.heldExpression);
         pilot.step(dt, now / 1000, walk);
         const pos = pilot.position;
         const region = world.regionAt(pos.x, pos.z);
@@ -315,6 +329,7 @@ function begin() {
             );
             canvas.dataset.state = JSON.stringify({
                 region: keyboard.region,
+                playedKeys: [...(inspectedCues?.get(keyboard.region) ?? [])],
                 position: [pos.x, pos.z],
                 camera: [camera.position.x, camera.position.z],
                 heading: pilot.heading,

@@ -188,40 +188,58 @@ function renderExpression(
     const anchor = nearestOctave(chord[0], expression.register);
     const offsets = chord.map((n) => n - chord[0]);
     const scale = modeSteps[mode];
-    const notes = expression.steps.map(([onset, index, length], step) => {
-        let pitch = anchor;
-        switch (expression.source) {
-            case 'chord':
-                // Compound extensions can reach past the octave. Keep the sequence ascending when repeated.
-                pitch +=
-                    offsets[((index % offsets.length) + offsets.length) % offsets.length] +
-                    Math.floor(index / offsets.length) * (offsets.at(-1)! >= 12 ? 24 : 12);
-                break;
-            case 'scale':
-                pitch += cycle(scale, degree - 1 + index) - cycle(scale, degree - 1);
-                break;
-            case 'tonic':
-                pitch = nearestOctave(tonic, expression.register) + cycle(scale, index);
-                break;
-            case 'enclosure':
-                pitch += offsets[1] + index;
-                break;
-            case 'approach':
-                pitch += index;
-                break;
-            case 'drum':
-                pitch = index;
-                break;
-        }
-        const velocity = (0.69 - (step % 3) * 0.055) / (1 + active.length * 0.026);
-        return {
-            midi: pitch,
-            start: onset * beat,
-            duration: expression.held ? Infinity : length * beat,
-            velocity,
-            instrument: expression.instrument,
-        };
-    });
+    // The blues accompaniment has seven slots but its melody collection has six tones.
+    // Start a scale-relative phrase on the nearest member of the local collection.
+    let scaleRoot = degree - 1;
+    if (expression.source === 'scale' && scale.length !== 7) {
+        const root = (chord[0] - tonic) % 12;
+        const distance = (pitch: number) =>
+            Math.min(Math.abs(pitch - root), 12 - Math.abs(pitch - root));
+        scaleRoot = scale.reduce(
+            (best, pitch, i) => (distance(pitch) < distance(scale[best]) ? i : best),
+            0,
+        );
+    }
+    const notes = expression.steps.map(
+        ([onset, index, length, accent, instrument = expression.instrument], step) => {
+            let pitch = anchor;
+            switch (expression.source) {
+                case 'chord':
+                    // Compound extensions can reach past the octave. Keep the sequence ascending when repeated.
+                    pitch +=
+                        offsets[((index % offsets.length) + offsets.length) % offsets.length] +
+                        Math.floor(index / offsets.length) * (offsets.at(-1)! >= 12 ? 24 : 12);
+                    break;
+                case 'scale':
+                    pitch =
+                        nearestOctave(tonic + scale[scaleRoot], anchor) +
+                        cycle(scale, scaleRoot + index) -
+                        scale[scaleRoot];
+                    break;
+                case 'tonic':
+                    pitch = nearestOctave(tonic, expression.register) + cycle(scale, index);
+                    break;
+                case 'enclosure':
+                    pitch += offsets[1] + index;
+                    break;
+                case 'approach':
+                    pitch += index;
+                    break;
+                case 'drum':
+                    pitch = index;
+                    break;
+            }
+            const strength = accent === undefined ? 0.69 - (step % 3) * 0.055 : 0.69 * accent;
+            const velocity = strength / (1 + active.length * 0.026);
+            return {
+                midi: pitch,
+                start: onset * beat,
+                duration: expression.held ? Infinity : length * beat,
+                velocity,
+                instrument,
+            };
+        },
+    );
     if (expression.source === 'drum') return notes;
 
     // Shift a whole line together so a turn, enclosure or octave leap keeps its contour.

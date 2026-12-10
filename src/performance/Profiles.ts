@@ -16,7 +16,12 @@ export const regionIds = [
     'cinematic',
 ] as const;
 export type RegionId = (typeof regionIds)[number];
-export const expressionKeys = ['I', 'O', 'P', 'J', 'K', 'L', 'N', 'M'] as const;
+export const expressionRows = [
+    ['T', 'Y', 'U', 'I', 'O', 'P'],
+    ['G', 'H', 'J', 'K', 'L'],
+    ['B', 'N', 'M'],
+] as const;
+export const expressionKeys = expressionRows.flat();
 export type ExpressionKey = (typeof expressionKeys)[number];
 export type Instrument =
     | 'piano'
@@ -62,7 +67,13 @@ export interface Expression {
     instrument: Instrument;
     register: number;
     held: boolean;
-    steps: [beat: number, index: number, duration: number][];
+    steps: [
+        beat: number,
+        index: number,
+        duration: number,
+        accent?: number,
+        instrument?: Instrument,
+    ][];
 }
 export interface Profile {
     id: RegionId;

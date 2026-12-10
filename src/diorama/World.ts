@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildBiome } from './Art';
+import type { ConcertCue } from '../performance/ConcertAudio';
 import {
     angleOf,
     atlas,
@@ -32,7 +33,19 @@ function landing(id: IslandId, scene: THREE.Scene) {
     const bridge = origin ? undefined : makeBridge(id);
     const mantle = origin ? undefined : makeMantle(id);
     if (bridge && mantle) scene.add(bridge, mantle);
-    return { art, root, horizon, bridge, mantle, terrain, bloom: 0, impulse: 0, center, turn };
+    return {
+        art,
+        root,
+        horizon,
+        bridge,
+        mantle,
+        terrain,
+        bloom: 0,
+        impulse: 0,
+        motion: { weight: 0, pitchSum: 0, decaySum: 0 },
+        center,
+        turn,
+    };
 }
 
 function waystone(id: Destination) {
@@ -108,6 +121,29 @@ export class World {
         this.lands[id].impulse = Math.min(1.3, Math.max(this.lands[id].impulse, strength));
     }
 
+    strike(id: IslandId, cue: ConcertCue) {
+        if (/^[0-9]$/.test(cue.key)) {
+            this.pulse(id, 0.4 + 0.9 * cue.velocity);
+            return;
+        }
+        const percussion = cue.instrument === 'drums';
+        const register = THREE.MathUtils.clamp(
+            (cue.midi - (percussion ? 43 : 62)) / (percussion ? 8 : 24),
+            -1,
+            1,
+        );
+        const decay = percussion ? 10 : 2.8 + 1.2 / (0.12 + Math.min(cue.duration, 1.5));
+        this.addMotion(id, (0.16 + cue.velocity) ** 2, register, decay);
+    }
+
+    // Additive moments make simultaneous notes independent of keyboard and callback order.
+    private addMotion(id: IslandId, weight: number, register: number, decay: number) {
+        const motion = this.lands[id].motion;
+        motion.weight += weight;
+        motion.pitchSum += weight * register;
+        motion.decaySum += weight * decay;
+    }
+
     pick(ray: THREE.Raycaster) {
         const hits = ray.intersectObjects(
             [...this.session.ready].map((id) => this.lands[id].terrain),
@@ -116,7 +152,17 @@ export class World {
         return hits[0]?.object.userData.island as IslandId | undefined;
     }
 
-    update(dt: number, time: number) {
+    update(dt: number, time: number, region?: IslandId, held?: { midi: number; strength: number }) {
+        if (region && held) {
+            const decay = 4;
+            const weight = (0.82 * held.strength) ** 2 * (1 - Math.exp(-dt * decay));
+            this.addMotion(
+                region,
+                weight,
+                THREE.MathUtils.clamp((held.midi - 62) / 24, -1, 1),
+                decay,
+            );
+        }
         this.session.advance(dt);
         this.reveal = THREE.MathUtils.damp(this.reveal, this.session.awakened ? 1 : 0, 2.6, dt);
         for (const id of islands) {
@@ -143,7 +189,17 @@ export class World {
                 const extent = 0.86 + 0.14 * land.bloom;
                 land.terrain.scale.set(extent, 0.9 + 0.1 * land.bloom, extent);
             }
-            if (land.root.visible) land.art.update(time, land.bloom, land.impulse);
+            const motion = land.motion;
+            const weight = motion.weight;
+            const energy = Math.max(land.impulse, Math.sqrt(weight));
+            if (land.root.visible)
+                land.art.update(time, land.bloom, energy, weight ? motion.pitchSum / weight : 0);
+            if (weight > 0) {
+                const fall = weight > 0.00001 ? Math.exp((-dt * motion.decaySum) / weight) : 0;
+                motion.weight *= fall;
+                motion.pitchSum *= fall;
+                motion.decaySum *= fall;
+            }
             land.impulse *= Math.exp(-dt * 4.3);
         }
         for (const id of destinations) {
