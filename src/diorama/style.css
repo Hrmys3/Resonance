@@ -220,17 +220,25 @@ footer b {
 }
 #origin-keys {
     display: flex;
-    gap: 15px;
     justify-content: center;
 }
-#origin-keys > div {
+#origin-keys > div,
+#regional-keys > span {
     display: grid;
     gap: 2px;
     justify-items: center;
     text-align: center;
 }
 #regional-keys {
+    display: flex;
+    align-items: center;
     text-align: center;
+}
+#origin-keys > div + div,
+#regional-keys > span + span {
+    border-left: 1px solid #40645745;
+    margin-left: 12px;
+    padding-left: 12px;
 }
 #letters {
     display: grid;
