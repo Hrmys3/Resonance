@@ -42,6 +42,7 @@ interface Part {
     until: number;
     pan: number;
     passage?: PassageInstance;
+    chordRelease?: number;
     entrance?: boolean;
     tapGate?: number;
     onStart?: (at: number) => void;
@@ -73,6 +74,8 @@ interface Voice {
     start: number;
     end: number;
     releaseAt: number;
+    originalReleaseEnd?: number;
+    fallbackFade?: { at: number; level: number; softened: boolean };
     level: number;
     attack: number;
 }
@@ -89,6 +92,46 @@ export interface ConcertCue {
 const lookAhead = 0.14;
 export const voiceLimit = 48;
 const releaseTime = 0.19;
+// Played chords share one damper time across their voices. Plucked and electronic
+// attacks clear sooner than bowed strings, leaving room for the next chord.
+const chordReleaseTimes: Partial<Record<Instrument, number>> = {
+    piano: 0.29,
+    guitar: 0.27,
+    'amp-guitar': 0.25,
+    strings: 0.335,
+    synth: 0.24,
+    organ: 0.25,
+    tine: 0.295,
+    reed: 0.28,
+};
+
+const tailKneeTime = 0.8;
+const tailKneeGain = 0.14;
+
+function rampRelease(gain: AudioParam, start: number, end: number, chordLevel?: number) {
+    if (chordLevel !== undefined) {
+        // Ease the final fifth down from a quiet level before stopping the source.
+        gain.linearRampToValueAtTime(
+            chordLevel * tailKneeGain,
+            start + (end - start) * tailKneeTime,
+        );
+    }
+    gain.linearRampToValueAtTime(0, end);
+}
+
+function envelopeLevelAt(voice: Voice, time: number) {
+    const fade = voice.fallbackFade;
+    if (!fade || time < fade.at) {
+        return voice.level * Math.max(0, Math.min(1, (time - voice.start) / voice.attack));
+    }
+    const fraction = (time - fade.at) / (voice.end - fade.at);
+    if (!fade.softened) return fade.level * (1 - fraction);
+    const gain =
+        fraction <= tailKneeTime
+            ? 1 - ((1 - tailKneeGain) * fraction) / tailKneeTime
+            : (tailKneeGain * (1 - fraction)) / (1 - tailKneeTime);
+    return fade.level * gain;
+}
 const passageTravelFade = 0.6;
 const passageRestartFade = 0.16;
 const passageAfterglow = 0.48;
@@ -274,6 +317,10 @@ export class ConcertAudio {
         return {
             key,
             passage,
+            chordRelease:
+                arrangement.held && /^[1-7]$/.test(key)
+                    ? (chordReleaseTimes[arrangement.notes[0].instrument] ?? 0.28)
+                    : undefined,
             held: arrangement.held,
             harmony: arrangement.harmony,
             began: at,
@@ -389,7 +436,7 @@ export class ConcertAudio {
                 waiting.tapped = true;
                 if (waiting.staged?.held) {
                     const end = waiting.at + waiting.staged.notes[0].start + waiting.tapGate;
-                    this.cut(waiting.staged, end, releaseTime);
+                    this.cut(waiting.staged, end);
                     this.invalidateFrom(end);
                     this.update();
                 }
@@ -403,7 +450,7 @@ export class ConcertAudio {
                 firstAttack >= this.presentationTime(this.currentTime) && part.tapGate !== undefined
                     ? Math.max(firstAttack + part.tapGate, this.currentTime)
                     : this.currentTime;
-            this.cut(part, end, releaseTime);
+            this.cut(part, end);
             if (end <= this.currentTime) this.parts.delete(key);
             this.invalidateFrom(end);
             this.update();
@@ -459,12 +506,12 @@ export class ConcertAudio {
         return onset >= boundary - 0.5 / this.context!.sampleRate;
     }
 
-    private cut(part: Part, at: number, tail: number) {
+    private cut(part: Part, at: number, tail?: number) {
         if (at > part.until) return;
         part.until = at;
         if (part.passage) {
             part.passage.releaseAt = at;
-            part.passage.releaseDuration = tail;
+            part.passage.releaseDuration = tail ?? releaseTime;
         }
         this.cues = this.cues.filter(
             (item) => item.voice.part !== part || !this.sameOrLater(item.at, at),
@@ -489,7 +536,7 @@ export class ConcertAudio {
         }
     }
 
-    private fadeVoice(voice: Voice, now: number, tail: number) {
+    private fadeVoice(voice: Voice, now: number, forcedTail?: number) {
         if (voice.end <= now) return;
         voice.releaseAt = Math.min(voice.releaseAt, now);
         // Lookahead may already have queued the next note of a rolled chord.
@@ -500,16 +547,28 @@ export class ConcertAudio {
             return;
         }
         const param = voice.envelope.gain;
-        const horizon = Math.min(voice.end, now + tail);
+        const chordRelease = forcedTail === undefined ? voice.part.chordRelease : undefined;
+        const horizon = Math.min(voice.end, now + (forcedTail ?? chordRelease ?? releaseTime));
+        const level = envelopeLevelAt(voice, now);
         // Preserve the current envelope on early key-up, including an attack still in flight.
         if (typeof param.cancelAndHoldAtTime === 'function') {
             param.cancelAndHoldAtTime(now);
         } else {
             param.cancelScheduledValues(now);
-            const attackFraction = Math.max(0, Math.min(1, (now - voice.start) / voice.attack));
-            param.setValueAtTime(voice.level * attackFraction, now);
+            if (
+                voice.fallbackFade ||
+                (chordRelease !== undefined && now < voice.start + voice.attack)
+            ) {
+                param.linearRampToValueAtTime(level, now);
+            } else {
+                param.setValueAtTime(level, now);
+            }
+            if (chordRelease !== undefined || voice.fallbackFade) {
+                voice.fallbackFade = { at: now, level, softened: chordRelease !== undefined };
+            }
         }
-        param.linearRampToValueAtTime(0, horizon);
+        if (chordRelease !== undefined) voice.originalReleaseEnd = now + releaseTime;
+        rampRelease(param, now, horizon, chordRelease !== undefined ? level : undefined);
         voice.source.stop(horizon + 0.002);
         voice.end = horizon;
     }
@@ -671,6 +730,19 @@ export class ConcertAudio {
     private sound(part: Part, note: PerformanceNote, start: number, end: number) {
         const context = this.context!;
         const preview = part.entrance;
+        // The extra few milliseconds should ring out without lowering the next attack's gain
+        // or taking one of its voice slots. The source still stops on its own envelope.
+        if (!preview) {
+            for (const voice of this.voices) {
+                if (
+                    voice.originalReleaseEnd !== undefined &&
+                    voice.originalReleaseEnd + 0.002 <= context.currentTime
+                ) {
+                    this.voices.delete(voice);
+                    this.tails.add(voice);
+                }
+            }
+        }
         if (!preview && this.voices.size >= voiceLimit) {
             // With 24 physical keys and 48 voice slots we can preserve at least one
             // attack per unplayed gesture when dense chords share a boundary.
@@ -737,10 +809,18 @@ export class ConcertAudio {
         const peak = Math.min(start + attack, end);
         envelope.gain.setValueAtTime(0, start);
         envelope.gain.linearRampToValueAtTime(level, peak);
-        const tail = note.instrument === 'drums' ? 0.07 : releaseTime;
+        // A tap released before look-ahead already has its gate when this voice is created.
+        const chordRelease =
+            note.duration === Infinity && Number.isFinite(end) ? part.chordRelease : undefined;
+        const tail = chordRelease ?? (note.instrument === 'drums' ? 0.07 : releaseTime);
         if (Number.isFinite(end)) {
             envelope.gain.setValueAtTime(level, end);
-            envelope.gain.linearRampToValueAtTime(0, end + tail);
+            rampRelease(
+                envelope.gain,
+                end,
+                end + tail,
+                chordRelease !== undefined ? level : undefined,
+            );
         }
         const voice: Voice = {
             source,
@@ -751,6 +831,12 @@ export class ConcertAudio {
             start,
             end: end + tail,
             releaseAt: end,
+            originalReleaseEnd: chordRelease === undefined ? undefined : end + releaseTime,
+            fallbackFade:
+                chordRelease !== undefined &&
+                typeof envelope.gain.cancelAndHoldAtTime !== 'function'
+                    ? { at: end, level, softened: true }
+                    : undefined,
             level,
             attack,
         };
@@ -917,7 +1003,9 @@ export class ConcertAudio {
     notesAt(at: number): number[] {
         const notes = new Set<number>();
         for (const voice of this.voices) {
-            if (voice.note.instrument !== 'drums' && voice.start <= at && voice.end > at)
+            // The quiet acoustic extension should not change how the next chord is voiced.
+            const voicingEnd = Math.min(voice.end, voice.originalReleaseEnd ?? Infinity);
+            if (voice.note.instrument !== 'drums' && voice.start <= at && voicingEnd > at)
                 notes.add(voice.note.midi);
         }
         // During batch arrangement some simultaneous new voices have not been allocated yet.
