@@ -217,9 +217,7 @@ footer b {
     gap: 2px;
     border-left: 1px solid #40645745;
     padding-left: 12px;
-    font:
-        500 11px/1.1 ui-monospace,
-        monospace;
+    font: 500 11px/1.1 "Avenir Next", "Segoe UI", sans-serif;
     letter-spacing: 0.08em;
 }
 #letters span:nth-child(2) {
