@@ -42,6 +42,7 @@ interface Part {
     until: number;
     pan: number;
     passage?: PassageInstance;
+    entrance?: boolean;
     tapGate?: number;
     onStart?: (at: number) => void;
 }
@@ -92,6 +93,7 @@ const passageTravelFade = 0.6;
 const passageRestartFade = 0.16;
 const passageAfterglow = 0.48;
 const singlePassageGain = 0.82;
+const previewGain = 0.7;
 const noPassages: readonly PassagePlayback[] = [];
 // DynamicsCompressorNode inserts a fixed 6 ms look-ahead in the master signal path.
 const compressorDelay = 0.006;
@@ -157,6 +159,9 @@ export class ConcertAudio {
     private parts = new Map<string, Part>();
     private pending = new Map<string, Request>();
     private voices = new Set<Voice>();
+    private previews = new Map<Exclude<RegionId, 'origin'>, Part>();
+    private previewVoices = new Set<Voice>();
+    private previewOnsets = new Map<Part, number>();
     private tails = new Set<Voice>();
     private cues: { at: number; voice: Voice; cue: ConcertCue }[] = [];
     private loading?: Promise<void>;
@@ -293,6 +298,45 @@ export class ConcertAudio {
         this.startClock();
     }
 
+    /** A short, fully scored entrance cue owns its sources independently of the player's keys. */
+    playEntrancePreview(
+        destination: Exclude<RegionId, 'origin'>,
+        score: Arrangement,
+        at: number,
+        pan = 0,
+        onStart?: (at: number) => void,
+    ) {
+        const context = this.context;
+        if (
+            !context ||
+            !playbackRunning(context) ||
+            !this.bus ||
+            this.disposed ||
+            !Number.isFinite(at) ||
+            !score.notes.length
+        )
+            return;
+        const now = context.currentTime;
+        const start = Math.max(now, at);
+        const previous = this.previews.get(destination);
+        if (previous) this.cut(previous, now, 0.06);
+        const preview = this.part(destination, score, start, pan);
+        preview.entrance = true;
+        this.previews.set(destination, preview);
+        // The complete two-second score already exists. Submit it to the audio thread in one
+        // pass, so a slow terrain-generation frame cannot delay its answer or cadence.
+        for (const note of preview.notes) {
+            const when = start + note.start;
+            this.sound(preview, note, when, when + note.duration);
+        }
+        if (onStart) {
+            preview.onStart = onStart;
+            this.previewOnsets.set(preview, start + preview.notes[0].start);
+            this.startClock();
+        }
+        return start;
+    }
+
     pendingTime(key: string) {
         const time = this.pending.get(key)?.at;
         return time !== undefined && time > this.currentTime ? time : undefined;
@@ -373,6 +417,8 @@ export class ConcertAudio {
             this.presentCues(this.currentTime);
         }
         this.generation++;
+        for (const preview of this.previews.values()) this.cut(preview, this.currentTime, 0.06);
+        this.previews.clear();
         for (const key of this.pending.keys()) this.discardPending(key);
         for (const part of this.parts.values()) {
             this.cut(part, this.currentTime, part.passage ? passageTravelFade : releaseTime);
@@ -427,13 +473,16 @@ export class ConcertAudio {
             if (item.voice.part === part)
                 item.cue.duration = Math.min(item.cue.duration, at - item.at);
         }
-        for (const voice of [...this.voices, ...this.tails]) {
+        this.previewOnsets.delete(part);
+        const owned = part.entrance ? this.previewVoices : [...this.voices, ...this.tails];
+        for (const voice of owned) {
             if (voice.part !== part) continue;
             if (this.sameOrLater(voice.start, at) && voice.start > this.currentTime) {
                 voice.source.stop(this.currentTime);
                 voice.end = this.currentTime;
                 this.voices.delete(voice);
                 this.tails.delete(voice);
+                this.previewVoices.delete(voice);
             } else {
                 this.fadeVoice(voice, at, tail);
             }
@@ -525,7 +574,13 @@ export class ConcertAudio {
             if (part.held || part.cursor < part.notes.length) continue;
             if (![...this.voices].some((voice) => voice.part === part)) this.parts.delete(key);
         }
-        if (!this.parts.size && !this.pending.size && !this.cues.length && this.clock) {
+        if (
+            !this.parts.size &&
+            !this.pending.size &&
+            !this.cues.length &&
+            !this.previewOnsets.size &&
+            this.clock
+        ) {
             clearInterval(this.clock);
             this.clock = undefined;
         }
@@ -552,6 +607,12 @@ export class ConcertAudio {
         // musical order; Web Audio has already taken care of their sample-accurate attacks.
         const generation = this.generation;
         const presented = this.presentationTime(now);
+        for (const [preview, at] of this.previewOnsets) {
+            if (at > presented) continue;
+            this.previewOnsets.delete(preview);
+            preview.onStart?.(at);
+            if (generation !== this.generation) return;
+        }
         const due = this.cues.filter((item) => item.at <= presented);
         this.cues = this.cues.filter((item) => item.at > presented);
         due.sort((a, b) => a.at - b.at || launchOrder(a.cue.key) - launchOrder(b.cue.key));
@@ -609,7 +670,8 @@ export class ConcertAudio {
 
     private sound(part: Part, note: PerformanceNote, start: number, end: number) {
         const context = this.context!;
-        if (this.voices.size >= voiceLimit) {
+        const preview = part.entrance;
+        if (!preview && this.voices.size >= voiceLimit) {
             // With 24 physical keys and 48 voice slots we can preserve at least one
             // attack per unplayed gesture when dense chords share a boundary.
             const firstAttacks = new Map<Part, number>();
@@ -652,9 +714,8 @@ export class ConcertAudio {
         const panner = context.createStereoPanner();
         const attack =
             note.instrument === 'pad' ? 0.055 : note.instrument === 'reed' ? 0.032 : 0.006;
-        const level =
-            (amplitude[note.instrument] * Math.min(1, Math.max(0, note.velocity))) /
-            Math.sqrt(1 + this.voices.size * 0.08);
+        const gain = preview ? previewGain : 1 / Math.sqrt(1 + this.voices.size * 0.08);
+        const level = gain * amplitude[note.instrument] * Math.min(1, Math.max(0, note.velocity));
         panner.pan.value = part.pan * 0.65;
         let color: AudioNode | undefined;
         if (note.instrument === 'amp-guitar') {
@@ -693,9 +754,10 @@ export class ConcertAudio {
             level,
             attack,
         };
-        this.voices.add(voice);
+        const pool = preview ? this.previewVoices : this.voices;
+        pool.add(voice);
         source.onended = () => {
-            this.voices.delete(voice);
+            pool.delete(voice);
             this.tails.delete(voice);
             source.disconnect();
             color?.disconnect();

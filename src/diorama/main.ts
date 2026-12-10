@@ -11,6 +11,7 @@ import {
     parentOf,
     routeTo,
     padOf,
+    type Destination,
     type IslandId,
 } from './Atlas';
 import { Lens } from './Lens';
@@ -73,9 +74,13 @@ function begin() {
         const label = document.createElement('span');
         label.className = 'way';
         label.textContent = atlas[id].title;
+        const prompt = document.createElement('small');
+        prompt.textContent = 'PRESS ENTER';
+        prompt.hidden = true;
+        label.append(prompt);
         label.hidden = true;
         element('wayfinding').append(label);
-        return { id, label };
+        return { id, label, prompt };
     });
     let hintUntil = 0,
         noticeUntil = 0,
@@ -89,6 +94,10 @@ function begin() {
         lastInspect = 0,
         muted = false;
     let started = false;
+    let entranceHintUntil = 0;
+    const previewStarts: Partial<Record<Destination, number>> | undefined = inspect
+        ? {}
+        : undefined;
     const say = (text: string, seconds = 3) => {
         announcement.textContent = text;
         announcement.classList.add('show');
@@ -123,10 +132,7 @@ function begin() {
         if (performedByKey) performedByKey[key] = (performedByKey[key] ?? 0) + 1;
         const known = world.session.awakened;
         world.session.perform(keyboard.region);
-        if (!known && world.session.awakened) {
-            pilot.reveal();
-            say('Walk onto an island marker to choose where to grow.', 7);
-        }
+        if (!known && world.session.awakened) pilot.reveal();
     };
     pilot.onTravel = (x, y) => {
         if (teleportAt || fadeEnd || menu.open) return;
@@ -198,7 +204,17 @@ function begin() {
     element('tuning').onclick = openMenu;
     element('done').onclick = element('close').onclick = closeMenu;
     window.addEventListener('keydown', (e) => {
-        if (!started || e.code !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!started || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey)
+            return;
+        if (e.key === 'Enter') {
+            if (e.repeat || menu.open || teleportAt || fadeEnd || pilot.paused || document.hidden)
+                return;
+            if (e.target !== canvas && e.target !== document.body) return;
+            const { x, z } = pilot.position;
+            if (world.confirmEntrance(x, z)) e.preventDefault();
+            return;
+        }
+        if (e.code !== 'Tab') return;
         e.preventDefault();
         if (e.repeat) return;
         if (menu.open) closeMenu();
@@ -306,9 +322,18 @@ function begin() {
         const pos = pilot.position;
         const region = world.regionAt(pos.x, pos.z);
         if (started && !warpTo && region && region !== lastRegion) arrive(region);
-        if (started && !menu.open && !pilot.paused) {
-            const selected = world.selectAt(pos.x, pos.z);
-            if (selected) say('Play to grow ' + atlas[selected].title + '.', 3.2);
+        if (started && !menu.open && !pilot.paused && !teleportAt && !fadeEnd) {
+            const destination = world.updateEntrance(pos.x, pos.z);
+            if (destination) {
+                entranceHintUntil = now + 5000;
+                keyboard.previewEntrance(
+                    destination,
+                    previewStarts &&
+                        (() => {
+                            previewStarts[destination] = (previewStarts[destination] ?? 0) + 1;
+                        }),
+                );
+            }
         }
         if (world.session.forming !== lastForm) {
             lastForm = world.session.forming;
@@ -329,8 +354,9 @@ function begin() {
         const pp = focus.copy(pos).project(camera);
         const focusY = (pp.y + 1) / 2;
         keyboard.pan = THREE.MathUtils.clamp(pp.x, -1, 1);
-        for (const { id, label } of labels) {
-            const overview = pilot.overview > 0.62;
+        for (const { id, label, prompt } of labels) {
+            const occupied = world.entrance === id;
+            const overview = pilot.overview > 0.62 && !occupied;
             const p = overview ? centerOf(id) : padOf(id);
             const nearby =
                 keyboard.region === parentOf(id) &&
@@ -338,10 +364,18 @@ function begin() {
                 Math.hypot(pos.x - p.x, pos.z - p.z) < 1.15;
             label.hidden = !world.session.discoverable(id) || (!overview && !nearby);
             if (!label.hidden) {
-                focus.set(p.x, overview ? 2.6 : 0.42, p.z).project(camera);
+                const labelHeight = occupied ? 1.35 : overview ? 2.6 : 0.42;
+                focus.set(p.x, labelHeight, p.z).project(camera);
                 label.style.left = 50 + focus.x * 50 + '%';
                 label.style.top = 50 - focus.y * 50 + '%';
-                label.classList.toggle('selected', world.session.target === id);
+                label.classList.toggle('selected', occupied && !world.session.forming);
+                prompt.hidden =
+                    !occupied ||
+                    !!world.session.forming ||
+                    menu.open ||
+                    !!warpTo ||
+                    !!fadeEnd ||
+                    now >= entranceHintUntil;
             }
         }
         if (now - lastShadow > 300 && (!low || now - lastShadow > 650)) {
@@ -375,8 +409,8 @@ function begin() {
                 heading: pilot.heading,
                 traveling: Boolean(teleportAt || fadeEnd),
                 growth: world.session.growth,
-                expansion: world.session.expansion,
-                target: world.session.target,
+                entrance: world.entrance,
+                previewStarts,
                 ready: [...world.session.ready],
                 forming: world.session.forming,
                 places,

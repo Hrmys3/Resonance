@@ -272,6 +272,14 @@ footer b {
     background: #224a40ed;
     color: #f7f1df;
 }
+.way small {
+    display: block;
+    margin: 2px 0 1px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: center;
+}
 #veil {
     position: absolute;
     inset: 0;

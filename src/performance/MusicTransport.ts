@@ -36,6 +36,7 @@ export class MusicTransport {
     private readonly barTicks: number;
     private readonly groove: GrooveProfile;
     private readonly keys = new Map<string, LaunchGrid>();
+    private readonly entranceGrid: LaunchGrid;
 
     constructor(region: RegionId, bpm: number, styleId = 'original', originTime = 0) {
         if (!Number.isFinite(bpm) || bpm <= 0 || !Number.isFinite(originTime)) {
@@ -50,6 +51,15 @@ export class MusicTransport {
         this.beatTicks = (4 * ticksPerQuarter) / this.meter[1];
         this.barTicks = this.beatTicks * this.meter[0];
         const subdivisions = this.groove.sixteenthTicks;
+        // Split each swung sixteenth into quarters. An arrival can answer promptly
+        // while remaining in phase with the island the traveler is playing.
+        this.entranceGrid = {
+            period: ticksPerQuarter,
+            offsets: subdivisions.flatMap((start, index) => {
+                const end = subdivisions[index + 1] ?? ticksPerQuarter;
+                return [0, 1, 2, 3].map((step) => start + (step * (end - start)) / 4);
+            }),
+        };
         const grids: Record<Grid, LaunchGrid> = {
             sixteenth: { period: ticksPerQuarter, offsets: subdivisions },
             eighth: { period: ticksPerQuarter, offsets: [0, subdivisions[2]] },
@@ -70,6 +80,14 @@ export class MusicTransport {
         if (!grid || !Number.isFinite(now)) {
             throw new RangeError('Expected a playable key and a finite audio time.');
         }
+        return this.nextOnGrid(grid, now);
+    }
+
+    nextEntrance(now: number): number {
+        return this.nextOnGrid(this.entranceGrid, now);
+    }
+
+    private nextOnGrid(grid: LaunchGrid, now: number): number {
         const tick = this.elapsedTicks(now);
         const start = Math.floor(tick / grid.period) * grid.period;
         for (const offset of grid.offsets) {

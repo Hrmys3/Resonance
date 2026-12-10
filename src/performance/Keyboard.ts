@@ -1,5 +1,6 @@
 import { arrange, type Arrangement, type HarmonyContext } from './Arrangement';
 import type { ConcertAudio } from './ConcertAudio';
+import { entrancePreview } from './EntrancePreview';
 import { MusicTransport } from './MusicTransport';
 import { PressGroup } from './PressGroup';
 import { expressionKeys, profiles, type RegionId } from './Profiles';
@@ -106,6 +107,14 @@ export class Keyboard {
             this.audio.pendingTime(key) ??
             this.transport.next(key, this.audio.currentTime + schedulingLead)
         );
+    }
+
+    previewEntrance(destination: Exclude<RegionId, 'origin'>, onStart?: (at: number) => void) {
+        if (!this.enabled) return;
+        const setting = this.tuning.get(destination);
+        const score = entrancePreview(destination, setting?.tonic, setting?.mode);
+        const at = this.transport.nextEntrance(this.audio.currentTime + schedulingLead);
+        return this.audio.playEntrancePreview(destination, score, at, this.pan, onStart);
     }
 
     get setting() {

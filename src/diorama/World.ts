@@ -83,7 +83,7 @@ export class World {
     readonly stones: Record<Destination, ReturnType<typeof waystone>>;
     overview = 0;
     overviewScale = 1;
-    private pad?: Destination;
+    entrance?: Destination;
 
     constructor(scene: THREE.Scene) {
         this.lands = Object.fromEntries(
@@ -114,16 +114,27 @@ export class World {
     regionAt(x: number, z: number) {
         return standingIsland(x, z, this.session.ready, this.lands.origin.terrain.scale.x);
     }
-    selectAt(x: number, z: number) {
+    private entranceAt(x: number, z: number) {
         if (!this.session.awakened) return;
-        const nearest = destinations.find((id) => {
-            if (!this.session.discoverable(id) || this.session.ready.has(id)) return false;
-            const p = padOf(id);
-            return Math.hypot(x - p.x, z - p.z) < 0.56;
+        return destinations.find((id) => {
+            if (!this.session.discoverable(id) || this.session.phase(id) !== 'hidden') return false;
+            const pad = this.stones[id].position;
+            return Math.hypot(x - pad.x, z - pad.z) < 0.56;
         });
-        if (nearest === this.pad) return;
-        this.pad = nearest;
-        if (nearest && this.session.select(nearest)) return nearest;
+    }
+
+    updateEntrance(x: number, z: number) {
+        const pad = this.entranceAt(x, z);
+        if (pad === this.entrance) return;
+        this.entrance = pad;
+        return pad;
+    }
+
+    confirmEntrance(x: number, z: number) {
+        const pad = this.entranceAt(x, z);
+        if (!pad || !this.session.beginFormation(pad)) return;
+        this.entrance = undefined;
+        return pad;
     }
 
     pulse(id: IslandId, strength: number) {
@@ -238,8 +249,14 @@ export class World {
             const stone = this.stones[id];
             const reveal = this.lands[id].reveal;
             stone.visible = reveal > 0.008 && !this.session.ready.has(id);
-            stone.scale.setScalar(reveal * (this.session.target === id ? 1.23 : 1));
-            stone.material.emissiveIntensity = this.session.target === id ? 0.6 : 0.08;
+            const canConfirm = this.entrance === id && !this.session.forming;
+            stone.scale.setScalar(reveal * (canConfirm ? 1.08 : 1));
+            stone.material.emissiveIntensity = THREE.MathUtils.damp(
+                stone.material.emissiveIntensity,
+                canConfirm ? 0.48 : 0.08,
+                12,
+                dt,
+            );
         }
     }
 }
