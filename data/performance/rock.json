@@ -1,0 +1,267 @@
+{
+    "id": "rock",
+    "name": "Rock Highlands",
+    "tonic": 4,
+    "modes": ["natural-minor", "mixolydian", "dorian"],
+    "bpm": 116,
+    "instrument": "amp-guitar",
+    "chordSizes": [3, 3, 3, 3, 3, 3, 3],
+    "register": 58,
+    "bassInstrument": "bass",
+    "progressions": [
+        {
+            "label": "Riff under a moving roof",
+            "degrees": [1, 7, 6, 7, 1],
+            "beats": [4, 2, 2, 4, 4]
+        },
+        {
+            "label": "Plagal stage refrain",
+            "degrees": [1, 4, 1, 7, 4, 1],
+            "beats": [4, 4, 4, 2, 2, 4]
+        },
+        {
+            "label": "Turn from the mediant",
+            "degrees": [3, 7, 4, 1],
+            "beats": [4, 4, 2, 6]
+        }
+    ],
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "all",
+            "length": 0.17,
+            "velocity": 0.73
+        },
+        {
+            "beat": 0.25,
+            "part": "bass",
+            "length": 0.09,
+            "velocity": 0.67
+        },
+        {
+            "beat": 0.375,
+            "part": "bass",
+            "length": 0.06,
+            "velocity": 0.55
+        },
+        {
+            "beat": 0.5,
+            "part": "all",
+            "length": 0.13,
+            "velocity": 0.69
+        },
+        {
+            "beat": 0.6875,
+            "part": "top",
+            "length": 0.07,
+            "velocity": 0.57
+        },
+        {
+            "beat": 0.75,
+            "part": "upper",
+            "length": 0.23,
+            "velocity": 0.66
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Low string palm and open fifth",
+            "source": "chord",
+            "instrument": "amp-guitar",
+            "register": 47,
+            "held": false,
+            "steps": [
+                [0, 0, 0.13, 0.89],
+                [0.5, 0, 0.105, 0.73],
+                [1, 0, 0.12, 0.8],
+                [1.5, 0, 0.47, 0.9],
+                [1.5, 2, 0.49, 0.74]
+            ]
+        },
+        "Y": {
+            "label": "Wide fifth grip",
+            "source": "chord",
+            "instrument": "amp-guitar",
+            "register": 54,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.81],
+                [0.024, 2, 1, 0.72],
+                [0.055, 3, 1, 0.51]
+            ]
+        },
+        "U": {
+            "label": "Pedal riff under changing frets",
+            "source": "tonic",
+            "instrument": "amp-guitar",
+            "register": 50,
+            "held": false,
+            "steps": [
+                [0, 0, 0.21, 0.86],
+                [0.5, 0, 0.13, 0.67],
+                [0.75, 2, 0.15, 0.75],
+                [1, 0, 0.16, 0.83],
+                [1.75, 3, 0.22, 0.71],
+                [2.5, 4, 0.46, 0.8]
+            ]
+        },
+        "I": {
+            "label": "Kit fill to the ride",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 38, 0.16, 0.64],
+                [0.25, 38, 0.1, 0.49],
+                [0.5, 38, 0.1, 0.6],
+                [1, 36, 0.16, 0.77],
+                [1.5, 38, 0.12, 0.76],
+                [1.75, 38, 0.12, 0.58],
+                [2, 51, 0.69, 0.89]
+            ]
+        },
+        "O": {
+            "label": "Twin guitar climb",
+            "source": "scale",
+            "instrument": "amp-guitar",
+            "register": 60,
+            "held": false,
+            "steps": [
+                [0, 0, 0.36, 0.79],
+                [0, 2, 0.36, 0.56],
+                [0.5, 1, 0.31, 0.73],
+                [0.5, 3, 0.31, 0.51],
+                [1, 2, 0.24, 0.78],
+                [1, 4, 0.25, 0.55],
+                [1.5, 3, 0.78, 0.81],
+                [1.5, 5, 0.79, 0.59]
+            ]
+        },
+        "P": {
+            "label": "Braced bass octave",
+            "source": "scale",
+            "instrument": "bass",
+            "register": 40,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.71],
+                [0.12, 7, 1, 0.48]
+            ]
+        },
+        "G": {
+            "label": "Bass doubles then peels away",
+            "source": "scale",
+            "instrument": "amp-guitar",
+            "register": 54,
+            "held": false,
+            "steps": [
+                [0, 0, 0.45, 0.81],
+                [0, -7, 0.45, 0.79, "bass"],
+                [1, 2, 0.33, 0.72],
+                [1, -5, 0.34, 0.71, "bass"],
+                [1.5, 3, 0.18, 0.64, "bass"],
+                [1.75, 4, 0.56, 0.77, "bass"]
+            ]
+        },
+        "H": {
+            "label": "Backbeat with kick pickup",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 36, 0.19, 0.9],
+                [0.5, 42, 0.08, 0.48],
+                [1, 38, 0.21, 0.84],
+                [1.75, 36, 0.16, 0.71],
+                [2, 36, 0.17, 0.83],
+                [3, 38, 0.2, 0.85]
+            ]
+        },
+        "J": {
+            "label": "Hammer and release",
+            "source": "scale",
+            "instrument": "amp-guitar",
+            "register": 67,
+            "held": false,
+            "steps": [
+                [0, 0, 0.13, 0.83],
+                [0.15, 1, 0.11, 0.54],
+                [0.28, 2, 0.42, 0.65],
+                [0.84, 1, 0.13, 0.57],
+                [1.02, 0, 0.58, 0.79]
+            ]
+        },
+        "K": {
+            "label": "Half-time floor",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 36, 0.24, 0.92],
+                [0, 51, 0.58, 0.58],
+                [1, 42, 0.1, 0.5],
+                [2, 38, 0.3, 0.9],
+                [3, 42, 0.13, 0.6]
+            ]
+        },
+        "L": {
+            "label": "Arpeggio across open space",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 58,
+            "held": false,
+            "steps": [
+                [0, 0, 1, 0.82],
+                [0.5, 2, 0.89, 0.7],
+                [1, 3, 0.93, 0.62],
+                [1.5, 1, 0.72, 0.6],
+                [2.5, 2, 1.13, 0.73]
+            ]
+        },
+        "B": {
+            "label": "Stop and return",
+            "source": "chord",
+            "instrument": "amp-guitar",
+            "register": 55,
+            "held": false,
+            "steps": [
+                [0, 0, 0.14, 0.85],
+                [0, 2, 0.14, 0.76],
+                [0.5, 0, 0.13, 0.81],
+                [0.5, 2, 0.14, 0.72],
+                [2.5, 0, 0.7, 0.89],
+                [2.5, 2, 0.69, 0.81]
+            ]
+        },
+        "N": {
+            "label": "Semitone pickup to landing",
+            "source": "approach",
+            "instrument": "amp-guitar",
+            "register": 68,
+            "held": false,
+            "steps": [
+                [0, -2, 0.2, 0.67],
+                [0.25, -1, 0.17, 0.63],
+                [0.5, 0, 1.1, 0.82]
+            ]
+        },
+        "M": {
+            "label": "Kick through the cutoff",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 36, 0.23, 0.88],
+                [0, 51, 0.54, 0.7],
+                [0.75, 36, 0.12, 0.69],
+                [1.5, 36, 0.12, 0.62],
+                [1.75, 36, 0.13, 0.72],
+                [2, 38, 0.21, 0.84]
+            ]
+        }
+    }
+}

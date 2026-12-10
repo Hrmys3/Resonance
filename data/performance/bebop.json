@@ -7,6 +7,27 @@
     "instrument": "piano",
     "chordSizes": [4, 4, 4, 4, 5, 4, 4],
     "register": 65,
+    "strokes": [
+        {
+            "beat": 0.0,
+            "part": "bass",
+            "length": 0.45,
+            "velocity": 0.67
+        },
+        {
+            "beat": 0.3333333333333333,
+            "part": "upper",
+            "length": 0.22,
+            "velocity": 0.59
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.43,
+            "velocity": 0.48
+        }
+    ],
+    "bassInstrument": "bass",
     "progressions": [
         {
             "label": "Turn the corner",

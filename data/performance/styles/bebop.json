@@ -1,0 +1,128 @@
+{
+    "region": "bebop",
+    "id": "hard-bop",
+    "name": "Hard bop",
+    "originalName": "Bebop quartet",
+    "bpm": 122,
+    "instrument": "piano",
+    "bassInstrument": "bass",
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "bass",
+            "length": 0.29,
+            "velocity": 0.7
+        },
+        {
+            "beat": 0.22,
+            "part": "upper",
+            "length": 0.12,
+            "velocity": 0.57
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.33,
+            "velocity": 0.61
+        },
+        {
+            "beat": 0.84,
+            "part": "all",
+            "length": 0.13,
+            "velocity": 0.72
+        }
+    ],
+    "progressions": [
+        {
+            "label": "Vamp and answer",
+            "degrees": [1, 4, 1, 1],
+            "beats": [4, 4, 4, 4]
+        },
+        {
+            "label": "Horn turnaround",
+            "degrees": [2, 5, 1, 6, 2, 5],
+            "beats": [2, 2, 4, 2, 2, 4]
+        },
+        {
+            "label": "Plagal tag",
+            "degrees": [4, 1, 2, 5, 4, 1],
+            "beats": [2, 4, 2, 2, 2, 4]
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Piano call, horns answer",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 61,
+            "held": false,
+            "steps": [
+                [0, 0, 0.41, 0.85],
+                [0.67, 1, 0.26, 0.78],
+                [1, 2, 0.58, 0.82],
+                [2, 2, 0.3, 0.76, "brass"],
+                [2, 1, 0.3, 0.63, "sax"],
+                [2.67, 1, 0.71, 0.72, "brass"],
+                [2.67, 0, 0.71, 0.63, "sax"]
+            ]
+        },
+        "G": {
+            "label": "Rim to press roll",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 48,
+            "held": false,
+            "steps": [
+                [0, 37, 0.12, 0.51],
+                [0.67, 37, 0.1, 0.52],
+                [1, 38, 0.1, 0.33],
+                [1.15, 38, 0.1, 0.45],
+                [1.33, 38, 0.1, 0.62],
+                [1.5, 38, 0.1, 0.8],
+                [1.67, 38, 0.16, 0.93],
+                [2, 51, 0.33, 0.7]
+            ]
+        },
+        "J": {
+            "label": "Riff with a tail",
+            "source": "scale",
+            "instrument": "sax",
+            "register": 61,
+            "held": false,
+            "steps": [
+                [0, 2, 0.28, 0.8],
+                [0.67, 0, 0.29, 0.82],
+                [1, 2, 0.54, 0.85],
+                [2, 2, 0.28, 0.76],
+                [2.67, 0, 0.29, 0.77],
+                [3, 1, 0.32, 0.68],
+                [3.5, 0, 0.43, 0.78]
+            ]
+        },
+        "K": {
+            "label": "Held frontline shell",
+            "source": "chord",
+            "instrument": "brass",
+            "register": 64,
+            "held": true,
+            "steps": [
+                [0, 1, 1, 0.67],
+                [0.035, 3, 1, 0.56, "sax"]
+            ]
+        },
+        "B": {
+            "label": "Bass pickup and downbeat",
+            "source": "approach",
+            "instrument": "bass",
+            "register": 46,
+            "held": false,
+            "steps": [
+                [0, 0, 0.66, 0.84],
+                [1, -3, 0.28, 0.54],
+                [1.67, -2, 0.19, 0.62],
+                [1.86, -1, 0.12, 0.67],
+                [2, 0, 0.8, 0.91]
+            ]
+        }
+    }
+}

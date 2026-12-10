@@ -7,6 +7,33 @@
     "instrument": "synth",
     "chordSizes": [3, 3, 3, 3, 3, 3, 3],
     "register": 61,
+    "strokes": [
+        {
+            "beat": 0.0,
+            "part": "all",
+            "length": 0.77,
+            "velocity": 0.51
+        },
+        {
+            "beat": 0.25,
+            "part": "bass",
+            "length": 0.1,
+            "velocity": 0.55
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.1,
+            "velocity": 0.59
+        },
+        {
+            "beat": 0.75,
+            "part": "top",
+            "length": 0.15,
+            "velocity": 0.5
+        }
+    ],
+    "bassInstrument": "synth",
     "progressions": [
         {
             "label": "Sequencer rail",

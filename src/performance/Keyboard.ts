@@ -1,6 +1,7 @@
 import { arrange, type Arrangement, type HarmonyContext } from './Arrangement';
 import { expressionKeys, profiles, type RegionId } from './Profiles';
 import type { ConcertAudio } from './ConcertAudio';
+import { stylesFor } from './Styles';
 
 import { PressGroup } from './PressGroup';
 
@@ -11,6 +12,7 @@ export class Keyboard {
     private held = new Map<string, Arrangement>();
     private context: HarmonyContext = {};
     private tuning = new Map<RegionId, { tonic: number; mode: string }>();
+    private styles = new Map<RegionId, string>();
     region: RegionId = 'origin';
     enabled = false;
     onPerformance?: (key: string) => void;
@@ -22,11 +24,18 @@ export class Keyboard {
             if (!key) return;
             const { tonic, mode } = this.setting;
             const harmony = this.audio.activeHarmony;
-            const music = arrange(this.region, key, tonic, mode, {
-                degree: harmony?.degree ?? this.context.degree,
-                previous: harmony?.voicing ?? this.context.previous,
-                activeNotes: this.audio.activeNotes,
-            });
+            const music = arrange(
+                this.region,
+                key,
+                tonic,
+                mode,
+                {
+                    degree: harmony?.degree ?? this.context.degree,
+                    previous: harmony?.voicing ?? this.context.previous,
+                    activeNotes: this.audio.activeNotes,
+                },
+                this.playingStyle?.profile,
+            );
             if (!music) return;
             const group = this.group.down(key, performance.now());
             if (group === 'repeat') return;
@@ -56,6 +65,19 @@ export class Keyboard {
                 mode: profiles[this.region].modes[0],
             }
         );
+    }
+    get playingStyle() {
+        const selected = this.styles.get(this.region) ?? 'original';
+        return stylesFor(this.region).find((style) => style.id === selected);
+    }
+    useStyle(id: string) {
+        if (
+            id === this.playingStyle?.id ||
+            !stylesFor(this.region).some((style) => style.id === id)
+        )
+            return;
+        this.clear();
+        this.styles.set(this.region, id);
     }
     tune(tonic: number, mode: string) {
         if (

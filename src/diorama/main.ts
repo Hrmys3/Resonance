@@ -1,8 +1,18 @@
 import * as THREE from 'three';
 import { ConcertAudio } from '../performance/ConcertAudio';
 import { Keyboard } from '../performance/Keyboard';
+import { stylesFor } from '../performance/Styles';
 import { expressionRows, modeNames, profiles } from '../performance/Profiles';
-import { atlas, centerOf, destinations, entryOf, padOf, type IslandId } from './Atlas';
+import {
+    atlas,
+    centerOf,
+    destinations,
+    entryOf,
+    parentOf,
+    routeTo,
+    padOf,
+    type IslandId,
+} from './Atlas';
 import { Lens } from './Lens';
 import { Pilot } from './Pilot';
 import { World } from './World';
@@ -26,13 +36,13 @@ function begin() {
     renderer.shadowMap.needsUpdate = true;
     renderer.info.autoReset = false;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 95);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 150);
     scene.add(new THREE.HemisphereLight('#f3f8ee', '#9aa9a4', 1.6));
     const sun = new THREE.DirectionalLight('#fff0d9', 1.85);
     sun.position.set(-11, 18, 9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 55 });
+    Object.assign(sun.shadow.camera, { left: -23, right: 23, top: 23, bottom: -23, far: 70 });
     sun.shadow.normalBias = 0.045;
     sun.shadow.bias = -0.0005;
     scene.add(sun);
@@ -131,6 +141,8 @@ function begin() {
     const names = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     function refreshMenu() {
         const setting = keyboard.setting;
+        const styles = stylesFor(keyboard.region);
+        element('style-field').hidden = styles.length === 0;
         for (const [container, options, selected] of [
             ['tonics', names, names[setting.tonic]],
             [
@@ -138,6 +150,7 @@ function begin() {
                 profiles[keyboard.region].modes.map((mode) => modeNames[mode]),
                 modeNames[setting.mode],
             ],
+            ['styles', styles.map((style) => style.name), keyboard.playingStyle?.name],
         ] as const) {
             const row = element(container);
             row.replaceChildren(
@@ -147,7 +160,9 @@ function begin() {
                     button.setAttribute('aria-pressed', String(text === selected));
                     button.onclick = () => {
                         if (container === 'tonics') keyboard.tune(i, setting.mode);
-                        else keyboard.tune(setting.tonic, profiles[keyboard.region].modes[i]);
+                        else if (container === 'modes')
+                            keyboard.tune(setting.tonic, profiles[keyboard.region].modes[i]);
+                        else keyboard.useStyle(styles[i].id);
                         refreshMenu();
                         (element(container).children[i] as HTMLButtonElement).focus();
                     };
@@ -251,7 +266,10 @@ function begin() {
         }
         if (teleportAt && now >= teleportAt && warpTo) {
             const p = entryOf(warpTo);
-            pilot.warp(p.x, p.z);
+            // From the dock the traveler sees the destination's open frontage.
+            const bearing =
+                warpTo === 'origin' ? undefined : routeTo(warpTo).heading + Math.PI - 0.2;
+            pilot.warp(p.x, p.z, bearing);
             arrive(warpTo);
             warpTo = undefined;
             teleportAt = 0;
@@ -267,6 +285,7 @@ function begin() {
         }
         world.overview = pilot.overview;
         world.update(Math.min(0.4, elapsed), now / 1000, keyboard.region, audio.heldExpression);
+        pilot.overviewScale = world.overviewScale;
         pilot.step(dt, now / 1000, walk);
         const pos = pilot.position;
         const region = world.regionAt(pos.x, pos.z);
@@ -281,7 +300,7 @@ function begin() {
         }
         if (lastReady !== world.session.ready.size) {
             lastReady = world.session.ready.size;
-            if (world.session.complete) say('Six islands, one world.', 4);
+            if (world.session.complete) say('The archipelago is complete.', 4);
         }
         if (hintUntil && now > hintUntil) {
             hint.classList.add('faded');
@@ -298,8 +317,10 @@ function begin() {
             const overview = pilot.overview > 0.62;
             const p = overview ? centerOf(id) : padOf(id);
             const nearby =
-                keyboard.region === 'origin' && Math.hypot(pos.x - p.x, pos.z - p.z) < 1.15;
-            label.hidden = !world.session.awakened || (!overview && !nearby);
+                keyboard.region === parentOf(id) &&
+                !world.session.ready.has(id) &&
+                Math.hypot(pos.x - p.x, pos.z - p.z) < 1.15;
+            label.hidden = !world.session.discoverable(id) || (!overview && !nearby);
             if (!label.hidden) {
                 focus.set(p.x, overview ? 2.6 : 0.42, p.z).project(camera);
                 label.style.left = 50 + focus.x * 50 + '%';

@@ -135,47 +135,6 @@ export function voiceChord(
     return best;
 }
 
-interface Stroke {
-    beat: number;
-    part: 'all' | 'upper' | 'bass' | 'top';
-    length: number;
-    velocity: number;
-}
-
-// Positions and lengths here are fractions of one harmony's allotted time.
-const strokes: Record<RegionId, Stroke[]> = {
-    origin: [{ beat: 0, part: 'all', length: 0.86, velocity: 0.7 }],
-    classical: [{ beat: 0, part: 'all', length: 0.86, velocity: 0.67 }],
-    bebop: [
-        { beat: 0, part: 'bass', length: 0.45, velocity: 0.67 },
-        { beat: 1 / 3, part: 'upper', length: 0.22, velocity: 0.59 },
-        { beat: 0.5, part: 'bass', length: 0.43, velocity: 0.48 },
-    ],
-    blues: [
-        { beat: 0, part: 'all', length: 0.22, velocity: 0.67 },
-        { beat: 1 / 3, part: 'top', length: 0.1, velocity: 0.5 },
-        { beat: 0.5, part: 'bass', length: 0.23, velocity: 0.7 },
-        { beat: 5 / 6, part: 'upper', length: 0.13, velocity: 0.51 },
-    ],
-    bossa: [
-        { beat: 0, part: 'bass', length: 0.38, velocity: 0.64 },
-        { beat: 0, part: 'upper', length: 0.14, velocity: 0.5 },
-        { beat: 0.375, part: 'upper', length: 0.16, velocity: 0.61 },
-        { beat: 0.5, part: 'bass', length: 0.31, velocity: 0.56 },
-        { beat: 0.75, part: 'upper', length: 0.19, velocity: 0.57 },
-    ],
-    electronic: [
-        { beat: 0, part: 'all', length: 0.77, velocity: 0.51 },
-        { beat: 0.25, part: 'bass', length: 0.1, velocity: 0.55 },
-        { beat: 0.5, part: 'bass', length: 0.1, velocity: 0.59 },
-        { beat: 0.75, part: 'top', length: 0.15, velocity: 0.5 },
-    ],
-    cinematic: [
-        { beat: 0, part: 'bass', length: 0.96, velocity: 0.55 },
-        { beat: 0, part: 'all', length: 0.94, velocity: 0.61 },
-    ],
-};
-
 function renderExpression(
     expression: Expression,
     chord: number[],
@@ -267,8 +226,8 @@ export function arrange(
     tonic: number,
     mode: string,
     context: HarmonyContext = {},
+    profile: Profile = profiles[region],
 ): Arrangement | undefined {
-    const profile = profiles[region];
     if (!profile.modes.includes(mode) || !Number.isInteger(tonic) || tonic < 0 || tonic > 11)
         return;
     const key = input.toUpperCase();
@@ -312,7 +271,7 @@ export function arrange(
             const span = sequence.beats[index] * beat;
             previous = voices;
             timeline.push({ start, end: start + span, degree: slot, voicing: voices });
-            for (const stroke of strokes[region]) {
+            for (const stroke of profile.strokes) {
                 const bass = stroke.part === 'bass';
                 const upper = voices.filter((n) => n % 12 !== harmony[0] % 12);
                 const pitches = bass
@@ -322,10 +281,7 @@ export function arrange(
                       : stroke.part === 'upper'
                         ? upper
                         : voices;
-                const instrument =
-                    bass && region !== 'bossa' && region !== 'electronic'
-                        ? 'bass'
-                        : profile.instrument;
+                const instrument = bass ? (profile.bassInstrument ?? 'bass') : profile.instrument;
                 const velocity =
                     stroke.velocity / (Math.sqrt(pitches.length) * (1 + 0.026 * active.length));
                 for (const midi of pitches)

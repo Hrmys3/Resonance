@@ -7,6 +7,39 @@
     "instrument": "guitar",
     "chordSizes": [5, 5, 4, 4, 5, 4, 4],
     "register": 63,
+    "strokes": [
+        {
+            "beat": 0.0,
+            "part": "bass",
+            "length": 0.38,
+            "velocity": 0.64
+        },
+        {
+            "beat": 0.0,
+            "part": "upper",
+            "length": 0.14,
+            "velocity": 0.5
+        },
+        {
+            "beat": 0.375,
+            "part": "upper",
+            "length": 0.16,
+            "velocity": 0.61
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.31,
+            "velocity": 0.56
+        },
+        {
+            "beat": 0.75,
+            "part": "upper",
+            "length": 0.19,
+            "velocity": 0.57
+        }
+    ],
+    "bassInstrument": "guitar",
     "progressions": [
         {
             "label": "Seaside cadence",

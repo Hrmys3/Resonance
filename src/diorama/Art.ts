@@ -3,8 +3,25 @@ import { Model, type Studio } from './art/Model';
 import { origin, classical, bebop } from './art/GardenAndStreet';
 import { blues, bossa } from './art/PorchAndCoast';
 import { electronic, cinematic } from './art/StudioAndStage';
+import { funk, neosoul, rock } from './art/OuterVenues';
+import { reggae, tango, hiphop } from './art/HarborPlazaQuarter';
 
-const makers = { origin, classical, bebop, blues, bossa, electronic, cinematic };
+const makers = {
+    origin,
+    classical,
+    bebop,
+    blues,
+    bossa,
+    electronic,
+    cinematic,
+    funk,
+    neosoul,
+    rock,
+    reggae,
+    tango,
+    hiphop,
+};
+export const artIds = Object.keys(makers) as (keyof typeof makers)[];
 export type BiomeArtId = keyof typeof makers;
 
 export function buildBiome(id: BiomeArtId) {
@@ -62,6 +79,27 @@ export function buildBiome(id: BiomeArtId) {
             case 'curtain':
                 response.scale.x = 1 + energy * 0.065;
                 response.scale.y = 1 - energy * 0.12 + contour * 0.035;
+                break;
+            case 'cymbal':
+                response.rotation.z = energy * (0.16 + 0.24 * Math.cos(time * 24)) + contour * 0.04;
+                response.position.y = studio.pivot[1] - energy * 0.047;
+                break;
+            case 'microphone':
+                response.rotation.z = -energy * 0.19 + contour * 0.07;
+                break;
+            case 'treadle':
+                response.rotation.x = -0.14 + energy * 0.38 + contour * 0.08;
+                break;
+            case 'woofer':
+                response.position.z = studio.pivot[2] + energy * (0.09 - contour * 0.025);
+                response.scale.z = 1 + energy * 0.45;
+                break;
+            case 'bellows':
+                response.scale.x = 0.77 + 0.6 * energy;
+                response.rotation.z = energy * 0.055 + contour * 0.03;
+                break;
+            case 'turntable':
+                response.rotation.y = energy * (1.03 + 0.35 * Math.sin(time * 10)) + contour * 0.37;
                 break;
             case 'grass':
                 response.rotation.z = Math.sin(time * 0.88) * 0.01 + energy * 0.025;

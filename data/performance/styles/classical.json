@@ -1,0 +1,116 @@
+{
+    "region": "classical",
+    "id": "trio-sonata",
+    "name": "Baroque trio sonata",
+    "originalName": "Classical serenade",
+    "bpm": 96,
+    "instrument": "strings",
+    "bassInstrument": "bass",
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "bass",
+            "length": 0.78,
+            "velocity": 0.69
+        },
+        {
+            "beat": 0.125,
+            "part": "upper",
+            "length": 0.39,
+            "velocity": 0.48
+        },
+        {
+            "beat": 0.625,
+            "part": "top",
+            "length": 0.23,
+            "velocity": 0.6
+        }
+    ],
+    "progressions": [
+        {
+            "label": "Sequential bass",
+            "degrees": [1, 4, 7, 3, 6, 2, 5, 1],
+            "beats": [2, 2, 2, 2, 2, 2, 2, 4]
+        },
+        {
+            "label": "Suspension cadence",
+            "degrees": [4, 2, 5, 1],
+            "beats": [2, 2, 3, 3]
+        },
+        {
+            "label": "Imitative half close",
+            "degrees": [1, 6, 4, 2, 5],
+            "beats": [2, 2, 2, 2, 4]
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Two violins in thirds",
+            "source": "scale",
+            "instrument": "strings",
+            "register": 66,
+            "held": false,
+            "steps": [
+                [0, 0, 0.43, 0.84],
+                [0, 2, 0.43, 0.67],
+                [0.5, 1, 0.22, 0.7],
+                [0.5, 3, 0.22, 0.58],
+                [0.75, 2, 0.66, 0.86],
+                [0.75, 4, 0.66, 0.69]
+            ]
+        },
+        "Y": {
+            "label": "Answer at the fifth",
+            "source": "scale",
+            "instrument": "strings",
+            "register": 64,
+            "held": false,
+            "steps": [
+                [0, 0, 0.41, 0.92],
+                [0.5, 2, 0.21, 0.75],
+                [0.75, 1, 0.45, 0.74],
+                [1, 4, 0.41, 0.75],
+                [1.5, 6, 0.21, 0.63],
+                [1.75, 5, 0.45, 0.7],
+                [2.25, 4, 0.6, 0.7]
+            ]
+        },
+        "I": {
+            "label": "Continuo realization",
+            "source": "chord",
+            "instrument": "bass",
+            "register": 48,
+            "held": false,
+            "steps": [
+                [0, 0, 0.76, 0.86],
+                [0.125, 1, 0.42, 0.52, "organ"],
+                [0.125, 2, 0.42, 0.53, "organ"],
+                [1, 2, 0.45, 0.71],
+                [1.625, 1, 0.44, 0.51, "organ"],
+                [1.625, 2, 0.44, 0.54, "organ"]
+            ]
+        },
+        "H": {
+            "label": "Treble pedal",
+            "source": "tonic",
+            "instrument": "strings",
+            "register": 72,
+            "held": true,
+            "steps": [[0, 4, 1, 0.72]]
+        },
+        "M": {
+            "label": "Suspension chain",
+            "source": "scale",
+            "instrument": "strings",
+            "register": 63,
+            "held": false,
+            "steps": [
+                [0, 0, 1.8, 0.65, "bass"],
+                [0, 3, 0.74, 0.83],
+                [0.75, 2, 0.53, 0.72],
+                [1.25, 1, 0.53, 0.68],
+                [1.8, 0, 0.78, 0.76]
+            ]
+        }
+    }
+}

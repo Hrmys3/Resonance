@@ -7,6 +7,33 @@
     "instrument": "guitar",
     "chordSizes": [4, 4, 3, 4, 4, 3, 4],
     "register": 59,
+    "strokes": [
+        {
+            "beat": 0.0,
+            "part": "all",
+            "length": 0.22,
+            "velocity": 0.67
+        },
+        {
+            "beat": 0.3333333333333333,
+            "part": "top",
+            "length": 0.1,
+            "velocity": 0.5
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.23,
+            "velocity": 0.7
+        },
+        {
+            "beat": 0.8333333333333334,
+            "part": "upper",
+            "length": 0.13,
+            "velocity": 0.51
+        }
+    ],
+    "bassInstrument": "bass",
     "progressions": [
         {
             "label": "Twelve bars",

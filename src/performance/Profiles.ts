@@ -6,16 +6,30 @@ import bossa from '../../data/performance/bossa.json' with { type: 'json' };
 import electronic from '../../data/performance/electronic.json' with { type: 'json' };
 import cinematic from '../../data/performance/cinematic.json' with { type: 'json' };
 
-export const regionIds = [
-    'origin',
-    'classical',
-    'bebop',
-    'blues',
-    'bossa',
-    'electronic',
-    'cinematic',
-] as const;
-export type RegionId = (typeof regionIds)[number];
+import funk from '../../data/performance/funk.json' with { type: 'json' };
+import neosoul from '../../data/performance/neosoul.json' with { type: 'json' };
+import rock from '../../data/performance/rock.json' with { type: 'json' };
+import reggae from '../../data/performance/reggae.json' with { type: 'json' };
+import tango from '../../data/performance/tango.json' with { type: 'json' };
+import hiphop from '../../data/performance/hiphop.json' with { type: 'json' };
+
+const scores = {
+    origin,
+    classical,
+    bebop,
+    blues,
+    bossa,
+    electronic,
+    cinematic,
+    funk,
+    neosoul,
+    rock,
+    reggae,
+    tango,
+    hiphop,
+};
+export type RegionId = keyof typeof scores;
+export const regionIds = Object.keys(scores) as RegionId[];
 export const expressionRows = [
     ['T', 'Y', 'U', 'I', 'O', 'P'],
     ['G', 'H', 'J', 'K', 'L'],
@@ -34,7 +48,10 @@ export type Instrument =
     | 'synth'
     | 'pad'
     | 'organ'
-    | 'flute';
+    | 'flute'
+    | 'tine'
+    | 'reed'
+    | 'amp-guitar';
 
 export const modeNames: Record<string, string> = {
     major: 'Major',
@@ -75,6 +92,13 @@ export interface Expression {
         instrument?: Instrument,
     ][];
 }
+export interface Stroke {
+    beat: number;
+    part: 'all' | 'upper' | 'bass' | 'top';
+    length: number;
+    velocity: number;
+}
+
 export interface Profile {
     id: RegionId;
     name: string;
@@ -85,10 +109,9 @@ export interface Profile {
     chordSizes: number[];
     register: number;
     progressions: Progression[];
+    strokes: Stroke[];
+    bassInstrument?: Instrument;
     expressions: Partial<Record<ExpressionKey, Expression>>;
 }
 // JSON is authored in scale degrees. The compatibility suite validates every profile and tuple.
-export const profiles = { origin, classical, bebop, blues, bossa, electronic, cinematic } as Record<
-    RegionId,
-    Profile
->;
+export const profiles = scores as Record<RegionId, Profile>;

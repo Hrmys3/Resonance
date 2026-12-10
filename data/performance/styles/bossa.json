@@ -1,0 +1,135 @@
+{
+    "region": "bossa",
+    "id": "samba-jazz",
+    "name": "Rio samba-jazz trio",
+    "originalName": "Bossa nova guitar",
+    "bpm": 128,
+    "instrument": "piano",
+    "bassInstrument": "bass",
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "bass",
+            "length": 0.32,
+            "velocity": 0.72
+        },
+        {
+            "beat": 0.125,
+            "part": "upper",
+            "length": 0.11,
+            "velocity": 0.55
+        },
+        {
+            "beat": 0.375,
+            "part": "all",
+            "length": 0.14,
+            "velocity": 0.62
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.27,
+            "velocity": 0.73
+        },
+        {
+            "beat": 0.81,
+            "part": "upper",
+            "length": 0.12,
+            "velocity": 0.66
+        }
+    ],
+    "progressions": [
+        {
+            "label": "Trio cycle",
+            "degrees": [1, 4, 2, 5, 1],
+            "beats": [4, 4, 2, 2, 4]
+        },
+        {
+            "label": "Two-beat sequence",
+            "degrees": [3, 6, 2, 5, 1],
+            "beats": [2, 2, 2, 2, 4]
+        },
+        {
+            "label": "Vamp exchange",
+            "degrees": [2, 5, 2, 5, 1, 4, 1],
+            "beats": [2, 2, 2, 2, 4, 2, 2]
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Cymbal samba",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 51,
+            "held": false,
+            "steps": [
+                [0, 51, 0.26, 0.75],
+                [0.5, 51, 0.18, 0.54],
+                [0.75, 42, 0.12, 0.48],
+                [1, 51, 0.27, 0.86],
+                [1.5, 51, 0.18, 0.51],
+                [1.75, 51, 0.14, 0.64],
+                [2, 51, 0.32, 0.77]
+            ]
+        },
+        "U": {
+            "label": "Spread piano pickup",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 63,
+            "held": false,
+            "steps": [
+                [0, 0, 0.23, 0.71],
+                [0.25, 1, 0.34, 0.66],
+                [0.25, 3, 0.34, 0.63],
+                [0.75, 2, 0.42, 0.7],
+                [0.75, 4, 0.42, 0.61],
+                [1.5, 1, 0.31, 0.68],
+                [1.5, 3, 0.31, 0.6]
+            ]
+        },
+        "G": {
+            "label": "Bass and piano trade halves",
+            "source": "chord",
+            "instrument": "bass",
+            "register": 52,
+            "held": false,
+            "steps": [
+                [0, 0, 0.51, 0.83],
+                [0.75, 2, 0.18, 0.64],
+                [1, 4, 0.25, 0.76, "piano"],
+                [1.375, 3, 0.18, 0.72, "piano"],
+                [1.75, 1, 0.51, 0.73, "piano"]
+            ]
+        },
+        "J": {
+            "label": "Left-hand push",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 57,
+            "held": false,
+            "steps": [
+                [0, 1, 0.22, 0.62],
+                [0, 3, 0.22, 0.51],
+                [0.75, 1, 0.21, 0.76],
+                [0.75, 3, 0.21, 0.67],
+                [1.5, 2, 0.35, 0.83],
+                [1.5, 3, 0.35, 0.72]
+            ]
+        },
+        "N": {
+            "label": "Bass anticipates the return",
+            "source": "chord",
+            "instrument": "bass",
+            "register": 47,
+            "held": false,
+            "steps": [
+                [0, 0, 0.55, 0.81],
+                [1, 2, 0.39, 0.75],
+                [1.75, 0, 0.81, 0.89],
+                [2.75, 2, 0.19, 0.65],
+                [3, 0, 0.56, 0.81]
+            ]
+        }
+    }
+}

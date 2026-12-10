@@ -98,6 +98,7 @@ export class Pilot {
     private facing = 0;
     private yawView = this.yaw;
     private initialized = false;
+    overviewScale = 1;
     enabled = false;
     paused = false;
     onTravel?: (x: number, y: number) => void;
@@ -198,9 +199,10 @@ export class Pilot {
     resonate() {
         this.impulse = 1;
     }
-    warp(x: number, z: number) {
+    warp(x: number, z: number, entranceBearing?: number) {
         this.revealUntil = 0;
         this.position.set(x, 0, z);
+        if (entranceBearing !== undefined) this.yaw = this.yawView = entranceBearing;
         this.clear();
         this.zoomTarget = 0;
         this.zoom = 0;
@@ -266,7 +268,7 @@ export class Pilot {
         const t = THREE.MathUtils.smoothstep(this.zoom, 0, 1);
         const aspect = this.camera.aspect;
         const span = Math.max(1, 1.5 / aspect);
-        const dist = (this.enabled ? 11.8 + 29.3 * t : 13.6) * span;
+        const dist = (this.enabled ? 11.8 + (41.1 * this.overviewScale - 11.8) * t : 13.6) * span;
         const globeElevation = THREE.MathUtils.clamp(
             0.66 + (this.elevation - 0.59) * 0.65,
             0.5,
@@ -275,7 +277,11 @@ export class Pilot {
         const elevation = this.enabled
             ? this.elevation + (globeElevation - this.elevation) * t
             : 0.43;
-        this.desiredLook.set(this.position.x * (1 - t), 0.62 - 4.55 * t, this.position.z * (1 - t));
+        this.desiredLook.set(
+            this.position.x * (1 - t),
+            0.62 - 4.55 * t * this.overviewScale,
+            this.position.z * (1 - t),
+        );
         if (!this.enabled) {
             const offset = aspect > 1.12 ? -3.25 : 0;
             this.desiredLook.set(

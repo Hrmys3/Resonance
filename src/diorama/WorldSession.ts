@@ -1,4 +1,4 @@
-import { destinations, islands, type Destination, type IslandId } from './Atlas.ts';
+import { destinations, islands, parentOf, type Destination, type IslandId } from './Atlas.ts';
 
 export const formationTime = 4;
 export const performancesNeeded = 5;
@@ -22,8 +22,12 @@ export class WorldSession {
         return this.ready.size === islands.length;
     }
 
+    discoverable(id: Destination) {
+        return this.awakened && this.ready.has(parentOf(id));
+    }
+
     select(id: Destination) {
-        if (!this.awakened || this.ready.has(id) || id === this.forming) return false;
+        if (!this.discoverable(id) || this.ready.has(id) || id === this.forming) return false;
         this.target = id;
         this.beginIfReady();
         return true;

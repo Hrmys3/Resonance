@@ -134,7 +134,20 @@ export interface Studio {
     obstacles: Obstacle[];
     /** The accent batch has its origin here, for rotation on a physical pivot. */
     pivot: Point;
-    motion: 'fountain' | 'lamp' | 'chair' | 'strings' | 'reel' | 'curtain' | 'grass';
+    motion:
+        | 'fountain'
+        | 'lamp'
+        | 'chair'
+        | 'strings'
+        | 'reel'
+        | 'curtain'
+        | 'grass'
+        | 'cymbal'
+        | 'microphone'
+        | 'treadle'
+        | 'woofer'
+        | 'bellows'
+        | 'turntable';
 }
 
 export function obstacle(s: Studio, x: number, z: number, radius: number) {

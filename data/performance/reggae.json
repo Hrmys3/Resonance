@@ -1,0 +1,265 @@
+{
+    "id": "reggae",
+    "name": "Reggae Harbor",
+    "tonic": 9,
+    "modes": ["major", "natural-minor", "mixolydian"],
+    "bpm": 74,
+    "instrument": "guitar",
+    "chordSizes": [3, 3, 3, 3, 4, 3, 3],
+    "register": 61,
+    "bassInstrument": "bass",
+    "progressions": [
+        {
+            "label": "Harbour two-chord riddim",
+            "degrees": [1, 4, 1, 4],
+            "beats": [4, 4, 4, 4]
+        },
+        {
+            "label": "Three stations home",
+            "degrees": [1, 4, 5, 1],
+            "beats": [4, 4, 4, 4]
+        },
+        {
+            "label": "Answer after the relative",
+            "degrees": [6, 4, 1, 5],
+            "beats": [8, 4, 2, 2]
+        }
+    ],
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "bass",
+            "length": 0.32,
+            "velocity": 0.84
+        },
+        {
+            "beat": 0.125,
+            "part": "upper",
+            "length": 0.065,
+            "velocity": 0.62
+        },
+        {
+            "beat": 0.375,
+            "part": "upper",
+            "length": 0.065,
+            "velocity": 0.59
+        },
+        {
+            "beat": 0.5,
+            "part": "bass",
+            "length": 0.16,
+            "velocity": 0.73
+        },
+        {
+            "beat": 0.625,
+            "part": "upper",
+            "length": 0.08,
+            "velocity": 0.64
+        },
+        {
+            "beat": 0.875,
+            "part": "upper",
+            "length": 0.07,
+            "velocity": 0.56
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Anchor and four offbeats",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 60,
+            "held": false,
+            "steps": [
+                [0, 0, 0.65, 0.71, "bass"],
+                [0.5, 1, 0.1, 0.78],
+                [0.5, 2, 0.1, 0.71],
+                [1.5, 1, 0.09, 0.67],
+                [1.5, 2, 0.09, 0.59],
+                [2.5, 1, 0.12, 0.79],
+                [2.5, 2, 0.12, 0.68],
+                [3.5, 1, 0.1, 0.65],
+                [3.5, 2, 0.1, 0.57]
+            ]
+        },
+        "Y": {
+            "label": "One-drop rim and kick",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 42, 0.083, 0.54],
+                [0.5, 42, 0.08, 0.57],
+                [1, 42, 0.08, 0.51],
+                [1.5, 42, 0.08, 0.62],
+                [2, 36, 0.23, 0.92],
+                [2, 37, 0.18, 0.84],
+                [2.5, 42, 0.08, 0.57],
+                [3, 42, 0.08, 0.52],
+                [3.5, 42, 0.08, 0.62]
+            ]
+        },
+        "U": {
+            "label": "Organ bubble in the gaps",
+            "source": "chord",
+            "instrument": "organ",
+            "register": 60,
+            "held": false,
+            "steps": [
+                [0, 0, 0.12, 0.55],
+                [0.5, 1, 0.12, 0.74],
+                [0.75, 0, 0.07, 0.5],
+                [1.25, 0, 0.075, 0.46],
+                [1.5, 2, 0.11, 0.73],
+                [1.75, 0, 0.07, 0.49]
+            ]
+        },
+        "I": {
+            "label": "Long bass and short answer",
+            "source": "scale",
+            "instrument": "bass",
+            "register": 43,
+            "held": false,
+            "steps": [
+                [0, 0, 0.88, 0.88],
+                [1.5, 4, 0.24, 0.73],
+                [1.83, 2, 0.21, 0.65],
+                [2.5, 0, 0.86, 0.81]
+            ]
+        },
+        "O": {
+            "label": "Dub chord send",
+            "source": "chord",
+            "instrument": "organ",
+            "register": 66,
+            "held": false,
+            "steps": [
+                [0, 1, 0.19, 0.83],
+                [0, 2, 0.18, 0.73],
+                [0.75, 1, 0.18, 0.56],
+                [0.75, 2, 0.175, 0.48],
+                [1.5, 1, 0.15, 0.36],
+                [1.5, 2, 0.16, 0.31],
+                [2.25, 1, 0.13, 0.22]
+            ]
+        },
+        "P": {
+            "label": "Horn held above the chop",
+            "source": "chord",
+            "instrument": "brass",
+            "register": 67,
+            "held": true,
+            "steps": [
+                [0, 2, 1, 0.66],
+                [0.15, 1, 1, 0.45, "sax"]
+            ]
+        },
+        "G": {
+            "label": "Steppers kick against the rim",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 36, 0.18, 0.78],
+                [1, 36, 0.18, 0.72],
+                [1.5, 42, 0.085, 0.63],
+                [2, 36, 0.18, 0.82],
+                [2, 37, 0.16, 0.71],
+                [3, 36, 0.18, 0.7]
+            ]
+        },
+        "H": {
+            "label": "Guitar double chop",
+            "source": "chord",
+            "instrument": "guitar",
+            "register": 68,
+            "held": false,
+            "steps": [
+                [0, 1, 0.09, 0.84],
+                [0, 2, 0.095, 0.75],
+                [0.25, 1, 0.075, 0.51],
+                [0.25, 2, 0.075, 0.45],
+                [1, 2, 0.105, 0.77],
+                [1.25, 2, 0.07, 0.48]
+            ]
+        },
+        "J": {
+            "label": "Horn call at the bar line",
+            "source": "tonic",
+            "instrument": "sax",
+            "register": 65,
+            "held": false,
+            "steps": [
+                [0, 4, 0.24, 0.74],
+                [0.52, 5, 0.19, 0.68],
+                [0.77, 4, 0.66, 0.79],
+                [2, 2, 0.29, 0.72, "brass"],
+                [2.5, 0, 0.83, 0.78, "brass"]
+            ]
+        },
+        "K": {
+            "label": "Dub bass pedal",
+            "source": "tonic",
+            "instrument": "bass",
+            "register": 42,
+            "held": true,
+            "steps": [[0, 0, 1, 0.73]]
+        },
+        "L": {
+            "label": "Rim recedes into space",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 37, 0.13, 0.88],
+                [0.75, 37, 0.105, 0.57],
+                [1.5, 37, 0.09, 0.35],
+                [2.25, 37, 0.08, 0.19]
+            ]
+        },
+        "B": {
+            "label": "Bass turns before the bar",
+            "source": "scale",
+            "instrument": "bass",
+            "register": 44,
+            "held": false,
+            "steps": [
+                [0, 0, 0.93, 0.88],
+                [1.75, 2, 0.17, 0.61],
+                [2, 3, 0.32, 0.7],
+                [2.75, 4, 0.19, 0.63],
+                [3.5, 0, 0.94, 0.83]
+            ]
+        },
+        "N": {
+            "label": "Keyboard pickup to the third",
+            "source": "enclosure",
+            "instrument": "organ",
+            "register": 67,
+            "held": false,
+            "steps": [
+                [0, -1, 0.12, 0.59],
+                [0.18, 0, 0.41, 0.75],
+                [0.97, 2, 0.18, 0.65],
+                [1.5, 0, 0.53, 0.73]
+            ]
+        },
+        "M": {
+            "label": "Return from the mixing desk",
+            "source": "chord",
+            "instrument": "bass",
+            "register": 50,
+            "held": false,
+            "steps": [
+                [0, 0, 0.67, 0.84],
+                [2, 1, 0.13, 0.73, "guitar"],
+                [2, 2, 0.13, 0.66, "guitar"],
+                [2.75, 2, 0.12, 0.44, "organ"],
+                [3.5, 2, 0.11, 0.26, "organ"]
+            ]
+        }
+    }
+}

@@ -1,0 +1,125 @@
+{
+    "region": "cinematic",
+    "id": "chamber-suspense",
+    "name": "Chamber suspense",
+    "originalName": "Symphonic screen score",
+    "bpm": 78,
+    "instrument": "strings",
+    "bassInstrument": "strings",
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "bass",
+            "length": 0.87,
+            "velocity": 0.55
+        },
+        {
+            "beat": 0.125,
+            "part": "upper",
+            "length": 0.1,
+            "velocity": 0.63
+        },
+        {
+            "beat": 0.375,
+            "part": "top",
+            "length": 0.11,
+            "velocity": 0.45
+        },
+        {
+            "beat": 0.625,
+            "part": "upper",
+            "length": 0.09,
+            "velocity": 0.66
+        }
+    ],
+    "progressions": [
+        {
+            "label": "Pedal under tension",
+            "degrees": [1, 2, 1, 6, 1],
+            "beats": [4, 2, 4, 2, 4]
+        },
+        {
+            "label": "Incomplete resolution",
+            "degrees": [6, 4, 2, 5],
+            "beats": [3, 3, 2, 4]
+        },
+        {
+            "label": "Cut to release",
+            "degrees": [1, 3, 6, 5, 1],
+            "beats": [2, 2, 3, 1, 4]
+        }
+    ],
+    "expressions": {
+        "I": {
+            "label": "Divided strings",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 63,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.56],
+                [0.25, 2, 1, 0.49]
+            ]
+        },
+        "O": {
+            "label": "Threat in unequal groups",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 55,
+            "held": false,
+            "steps": [
+                [0, 0, 0.18, 0.73],
+                [0.375, 1, 0.12, 0.49],
+                [0.625, 0, 0.15, 0.59],
+                [1.125, 0, 0.18, 0.7],
+                [1.5, 1, 0.12, 0.51],
+                [1.75, 0, 0.15, 0.58],
+                [2.25, 0, 0.4, 0.83]
+            ]
+        },
+        "P": {
+            "label": "Converging desks",
+            "source": "scale",
+            "instrument": "strings",
+            "register": 66,
+            "held": false,
+            "steps": [
+                [0, 4, 0.46, 0.68],
+                [0, 0, 0.7, 0.62],
+                [0.5, 3, 0.44, 0.67],
+                [0.75, 1, 0.42, 0.6],
+                [1, 2, 0.81, 0.71]
+            ]
+        },
+        "G": {
+            "label": "Stab and silence",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 72,
+            "held": false,
+            "steps": [
+                [0, 1, 0.12, 0.91],
+                [0, 2, 0.12, 0.78],
+                [0.25, 1, 0.15, 0.72],
+                [0.25, 2, 0.15, 0.62],
+                [1.375, 0, 0.35, 0.74],
+                [1.375, 2, 0.35, 0.58]
+            ]
+        },
+        "M": {
+            "label": "Upper echo, low cut",
+            "source": "scale",
+            "instrument": "strings",
+            "register": 61,
+            "held": false,
+            "steps": [
+                [0, 4, 0.23, 0.82],
+                [0.375, 3, 0.2, 0.68],
+                [0.625, 4, 0.3, 0.74],
+                [1.5, -3, 0.2, 0.53],
+                [1.875, -4, 0.18, 0.44],
+                [2.125, -3, 0.66, 0.46]
+            ]
+        }
+    }
+}

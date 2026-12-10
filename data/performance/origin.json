@@ -7,6 +7,15 @@
     "instrument": "piano",
     "chordSizes": [3, 3, 3, 3, 3, 3, 3],
     "register": 62,
+    "strokes": [
+        {
+            "beat": 0.0,
+            "part": "all",
+            "length": 0.86,
+            "velocity": 0.7
+        }
+    ],
+    "bassInstrument": "bass",
     "progressions": [
         {
             "label": "Homeward",

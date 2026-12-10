@@ -1,0 +1,253 @@
+{
+    "id": "tango",
+    "name": "Tango Plaza",
+    "tonic": 2,
+    "modes": ["harmonic-minor", "natural-minor", "major"],
+    "bpm": 112,
+    "instrument": "reed",
+    "chordSizes": [3, 4, 3, 3, 4, 3, 3],
+    "register": 60,
+    "bassInstrument": "bass",
+    "progressions": [
+        {
+            "label": "Phrase at the balustrade",
+            "degrees": [1, 4, 2, 5, 1],
+            "beats": [4, 4, 2, 2, 4]
+        },
+        {
+            "label": "Two-part floor turn",
+            "degrees": [1, 5, 1, 6, 2, 5],
+            "beats": [4, 4, 4, 4, 2, 2]
+        },
+        {
+            "label": "Descending bass at close",
+            "degrees": [1, 7, 6, 5, 1],
+            "beats": [4, 2, 2, 4, 4]
+        }
+    ],
+    "strokes": [
+        {
+            "beat": 0,
+            "part": "all",
+            "length": 0.12,
+            "velocity": 0.77
+        },
+        {
+            "beat": 0.25,
+            "part": "bass",
+            "length": 0.09,
+            "velocity": 0.65
+        },
+        {
+            "beat": 0.5,
+            "part": "upper",
+            "length": 0.13,
+            "velocity": 0.76
+        },
+        {
+            "beat": 0.75,
+            "part": "bass",
+            "length": 0.115,
+            "velocity": 0.65
+        },
+        {
+            "beat": 0.9375,
+            "part": "top",
+            "length": 0.055,
+            "velocity": 0.54
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Marcato in four",
+            "source": "chord",
+            "instrument": "reed",
+            "register": 57,
+            "held": false,
+            "steps": [
+                [0, 0, 0.36, 0.9],
+                [0, 1, 0.24, 0.69, "piano"],
+                [1, 0, 0.19, 0.67, "bass"],
+                [2, 0, 0.31, 0.82],
+                [2, 2, 0.28, 0.67, "piano"],
+                [3, 0, 0.19, 0.65, "bass"]
+            ]
+        },
+        "Y": {
+            "label": "Arrastre into one",
+            "source": "approach",
+            "instrument": "bass",
+            "register": 45,
+            "held": false,
+            "steps": [
+                [0, -3, 0.1, 0.44],
+                [0.12, -2, 0.09, 0.54],
+                [0.23, -1, 0.1, 0.63],
+                [0.36, 0, 0.61, 0.9]
+            ]
+        },
+        "U": {
+            "label": "Tied syncopa",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 57,
+            "held": false,
+            "steps": [
+                [0, 0, 0.22, 0.85],
+                [0.5, 1, 0.88, 0.81],
+                [0.5, 2, 0.87, 0.68],
+                [1.5, 0, 0.17, 0.65],
+                [2, 0, 0.47, 0.82]
+            ]
+        },
+        "I": {
+            "label": "Lyrical violin countermelody",
+            "source": "tonic",
+            "instrument": "strings",
+            "register": 68,
+            "held": false,
+            "steps": [
+                [0, 4, 0.78, 0.72],
+                [0.92, 5, 0.25, 0.64],
+                [1.31, 4, 0.46, 0.77],
+                [2.02, 2, 1.04, 0.81]
+            ]
+        },
+        "O": {
+            "label": "Opening bellows",
+            "source": "chord",
+            "instrument": "reed",
+            "register": 64,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.61],
+                [0.09, 1, 1, 0.61],
+                [0.21, 2, 1, 0.48]
+            ]
+        },
+        "P": {
+            "label": "Piano links two phrases",
+            "source": "scale",
+            "instrument": "piano",
+            "register": 61,
+            "held": false,
+            "steps": [
+                [0, 4, 0.26, 0.8],
+                [0.34, 3, 0.21, 0.65],
+                [0.62, 2, 0.19, 0.69],
+                [0.87, 1, 0.14, 0.61],
+                [1.15, 0, 0.52, 0.84]
+            ]
+        },
+        "G": {
+            "label": "Bandoneon variation",
+            "source": "scale",
+            "instrument": "reed",
+            "register": 65,
+            "held": false,
+            "steps": [
+                [0, 0, 0.13, 0.76],
+                [0.25, 2, 0.13, 0.59],
+                [0.5, 1, 0.13, 0.73],
+                [0.75, 3, 0.13, 0.6],
+                [1, 2, 0.13, 0.76],
+                [1.25, 4, 0.13, 0.62],
+                [1.5, 3, 0.15, 0.68],
+                [1.75, 2, 0.42, 0.84]
+            ]
+        },
+        "H": {
+            "label": "Cut together and breathe",
+            "source": "chord",
+            "instrument": "reed",
+            "register": 58,
+            "held": false,
+            "steps": [
+                [0, 0, 0.15, 0.86],
+                [0, 1, 0.15, 0.71, "piano"],
+                [0, 2, 0.15, 0.69, "strings"],
+                [1.75, 0, 0.18, 0.82, "bass"],
+                [2, 2, 0.67, 0.74, "strings"]
+            ]
+        },
+        "J": {
+            "label": "Three three two accents",
+            "source": "drum",
+            "instrument": "drums",
+            "register": 0,
+            "held": false,
+            "steps": [
+                [0, 37, 0.15, 0.83],
+                [1.5, 37, 0.13, 0.77],
+                [3, 37, 0.15, 0.85]
+            ]
+        },
+        "K": {
+            "label": "Long bowed pedal",
+            "source": "tonic",
+            "instrument": "strings",
+            "register": 47,
+            "held": true,
+            "steps": [[0, 0, 1, 0.65]]
+        },
+        "L": {
+            "label": "The answering desk",
+            "source": "scale",
+            "instrument": "reed",
+            "register": 64,
+            "held": false,
+            "steps": [
+                [0, 2, 0.32, 0.77],
+                [0.53, 1, 0.26, 0.68],
+                [1, 0, 0.52, 0.8],
+                [1.8, 0, 0.2, 0.65, "strings"],
+                [2.12, 1, 0.27, 0.71, "strings"],
+                [2.54, 2, 0.65, 0.75, "strings"]
+            ]
+        },
+        "B": {
+            "label": "Bass and upper beats",
+            "source": "chord",
+            "instrument": "bass",
+            "register": 51,
+            "held": false,
+            "steps": [
+                [0, 0, 0.39, 0.88],
+                [1, 1, 0.17, 0.74, "piano"],
+                [1, 2, 0.17, 0.67, "piano"],
+                [2, 2, 0.39, 0.79],
+                [3, 1, 0.16, 0.72, "piano"],
+                [3, 2, 0.16, 0.63, "piano"]
+            ]
+        },
+        "N": {
+            "label": "Violin catch in octaves",
+            "source": "tonic",
+            "instrument": "strings",
+            "register": 60,
+            "held": false,
+            "steps": [
+                [0, 0, 0.15, 0.76],
+                [0, 7, 0.15, 0.57],
+                [0.75, 2, 0.17, 0.79],
+                [0.75, 9, 0.17, 0.59],
+                [1.25, 1, 0.52, 0.76],
+                [1.25, 8, 0.52, 0.61]
+            ]
+        },
+        "M": {
+            "label": "A clipped final pair",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 56,
+            "held": false,
+            "steps": [
+                [0, 0, 0.29, 0.87],
+                [0, 2, 0.27, 0.68, "bass"],
+                [0.52, 0, 0.15, 0.83, "reed"],
+                [0.52, 1, 0.145, 0.68, "reed"],
+                [0.52, 2, 0.14, 0.57]
+            ]
+        }
+    }
+}

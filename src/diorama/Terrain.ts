@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-    angleOf,
+    oceanSector,
+    routeTo,
+    destinations,
     atlas,
     centerOf,
     islands,
-    ringRadius,
     shoreline,
     type Destination,
     type IslandId,
@@ -72,11 +73,23 @@ export function makeIsland(id: IslandId) {
     return mesh;
 }
 
+const routes = Object.fromEntries(destinations.map((id) => [id, routeTo(id)])) as Record<
+    Destination,
+    ReturnType<typeof routeTo>
+>;
+
 export function makeBridge(id: Destination) {
     const group = new THREE.Group();
-    group.rotation.y = angleOf(id);
-    const stone = id === 'classical' || id === 'cinematic';
-    const tech = id === 'electronic',
+    const route = routes[id];
+    group.position.set(
+        route.from.x + route.x * route.first,
+        0,
+        route.from.z + route.z * route.first,
+    );
+    group.rotation.y = route.heading;
+    const finish = atlas[id].bridge;
+    const stone = finish === 'stone' || finish === 'brick';
+    const tech = finish === 'metal',
         material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.89 });
     const shapes: THREE.BufferGeometry[] = [];
     const block = (
@@ -96,10 +109,10 @@ export function makeBridge(id: Destination) {
         g.translate(x, y, z);
         shapes.push(g);
     };
-    const first = 2.95,
-        last = ringRadius - atlas[id].radius + 1.05;
+    const first = 0,
+        last = route.last - route.first;
     const count = stone ? 8 : tech ? 7 : 17;
-    const wood = id === 'bossa' ? '#ae9676' : id === 'blues' ? '#a67f5b' : '#897361';
+    const wood = atlas[id].soil;
     for (let i = 0; i < count; i++) {
         const z = first + ((last - first) * (i + 0.5)) / count;
         block(
@@ -109,7 +122,7 @@ export function makeBridge(id: Destination) {
             1.08,
             0.13,
             (last - first) / count - (stone ? 0.015 : 0.027),
-            stone ? '#c4b99e' : tech ? '#849697' : wood,
+            finish === 'brick' ? '#b08b79' : stone ? '#c4b99e' : tech ? '#849697' : wood,
         );
     }
     for (const x of [-0.52, 0.52]) {
@@ -136,8 +149,7 @@ export function makeBridge(id: Destination) {
 
 /** Every sector samples the same ocean surface, including both of its boundary meridians. */
 export function makeMantle(id: Destination) {
-    const sector = Math.PI / 3;
-    const start = angleOf(id) - sector / 2;
+    const { start, span: sector } = oceanSector(id);
     const slices = 20;
     // Survey the shallow bays on top, then turn smoothly below the islands.
     // Profile pairs are horizontal radius and height relative to sea level.
@@ -296,10 +308,12 @@ export function standingIsland(
 export function onBridge(x: number, z: number, ready: ReadonlySet<IslandId>) {
     for (const id of ready) {
         if (id === 'origin') continue;
-        const a = angleOf(id),
-            along = x * Math.sin(a) + z * Math.cos(a),
-            across = x * Math.cos(a) - z * Math.sin(a);
-        if (along >= 2.85 && along <= ringRadius - atlas[id].radius + 1.2 && Math.abs(across) < 0.5)
+        const route = routes[id];
+        const dx = x - route.from.x;
+        const dz = z - route.from.z;
+        const along = dx * route.x + dz * route.z;
+        const across = dx * route.z - dz * route.x;
+        if (along >= route.first - 0.12 && along <= route.last + 0.15 && Math.abs(across) < 0.5)
             return true;
     }
     return false;

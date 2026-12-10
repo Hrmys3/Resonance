@@ -56,6 +56,22 @@ const amplitude: Record<Instrument, number> = {
     sax: 0.3,
     strings: 0.36,
     synth: 0.24,
+    tine: 0.37,
+    reed: 0.29,
+    'amp-guitar': 0.4,
+};
+
+const driveCurve = Float32Array.from(
+    { length: 1025 },
+    (_, i) => Math.tanh(2.6 * (i / 512 - 1)) / Math.tanh(2.6),
+);
+
+const spectra: Partial<Record<Instrument, number[]>> = {
+    pad: [1, 0.2, 0.18, 0.06, 0.06],
+    organ: [1, 0.48, 0.11, 0.3, 0.05, 0.12],
+    synth: [1, 0.3, 0.13, 0.09, 0.07, 0.04, 0.02],
+    tine: [1, 0.32, 0.06, 0.13, 0.025, 0.1, 0.03],
+    reed: [0.82, 0.69, 0.32, 0.41, 0.16, 0.18, 0.08, 0.1],
 };
 
 function roomImpulse(context: BaseAudioContext) {
@@ -263,12 +279,29 @@ export class ConcertAudio {
         const source = this.sourceFor(note);
         const envelope = context.createGain();
         const panner = context.createStereoPanner();
-        const attack = note.instrument === 'pad' ? 0.055 : 0.006;
+        const attack =
+            note.instrument === 'pad' ? 0.055 : note.instrument === 'reed' ? 0.032 : 0.006;
         const level =
             (amplitude[note.instrument] * Math.min(1, Math.max(0, note.velocity))) /
             Math.sqrt(1 + this.voices.size * 0.08);
         panner.pan.value = part.pan * 0.65;
-        source.connect(envelope).connect(panner).connect(this.bus!);
+        let color: AudioNode | undefined;
+        if (note.instrument === 'amp-guitar') {
+            const drive = context.createWaveShaper();
+            drive.curve = driveCurve;
+            color = drive;
+        } else if (note.instrument === 'tine') {
+            // Hammer attack is bright. Upper partials fall away as the tine rings.
+            const filter = context.createBiquadFilter();
+            filter.type = 'lowpass';
+            const fundamental = 440 * 2 ** ((note.midi - 69) / 12);
+            filter.frequency.setValueAtTime(Math.min(10000, fundamental * 12), start);
+            filter.frequency.setTargetAtTime(fundamental * 1.55, start + 0.01, 0.16);
+            color = filter;
+        }
+        if (color) source.connect(color).connect(envelope);
+        else source.connect(envelope);
+        envelope.connect(panner).connect(this.bus!);
         const peak = Math.min(start + attack, end);
         envelope.gain.setValueAtTime(0, start);
         envelope.gain.linearRampToValueAtTime(level, peak);
@@ -292,6 +325,7 @@ export class ConcertAudio {
         source.onended = () => {
             this.voices.delete(voice);
             source.disconnect();
+            color?.disconnect();
             envelope.disconnect();
             panner.disconnect();
         };
@@ -303,8 +337,9 @@ export class ConcertAudio {
     private sourceFor(note: PerformanceNote): AudioScheduledSourceNode {
         const context = this.context!;
         let sample: Sample | undefined;
+        const sampleFamily = note.instrument === 'amp-guitar' ? 'guitar' : note.instrument;
         for (const item of samples) {
-            if (item.instrument !== note.instrument || !this.buffers.has(item.file)) continue;
+            if (item.instrument !== sampleFamily || !this.buffers.has(item.file)) continue;
             if (!sample || Math.abs(item.midi - note.midi) < Math.abs(sample.midi - note.midi))
                 sample = item;
         }
@@ -323,14 +358,7 @@ export class ConcertAudio {
             return player;
         }
         const oscillator = context.createOscillator();
-        const partials =
-            note.instrument === 'pad'
-                ? [1, 0.2, 0.18, 0.06, 0.06]
-                : note.instrument === 'organ'
-                  ? [1, 0.48, 0.11, 0.3, 0.05, 0.12]
-                  : note.instrument === 'synth'
-                    ? [1, 0.3, 0.13, 0.09, 0.07, 0.04, 0.02]
-                    : [1, 0.27, 0.08, 0.045];
+        const partials = spectra[note.instrument] ?? [1, 0.27, 0.08, 0.045];
         let wave = this.waves.get(note.instrument);
         if (!wave) {
             wave = context.createPeriodicWave(

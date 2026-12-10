@@ -7,6 +7,21 @@
     "instrument": "strings",
     "chordSizes": [3, 3, 3, 3, 3, 3, 3],
     "register": 64,
+    "strokes": [
+        {
+            "beat": 0.0,
+            "part": "bass",
+            "length": 0.96,
+            "velocity": 0.55
+        },
+        {
+            "beat": 0.0,
+            "part": "all",
+            "length": 0.94,
+            "velocity": 0.61
+        }
+    ],
+    "bassInstrument": "bass",
     "progressions": [
         {
             "label": "Across the ridge",

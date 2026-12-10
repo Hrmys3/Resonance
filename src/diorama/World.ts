@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { buildBiome } from './Art';
 import type { ConcertCue } from '../performance/ConcertAudio';
 import {
-    angleOf,
+    extentOf,
+    innerExtent,
+    parentOf,
+    routeTo,
     atlas,
     centerOf,
     destinations,
@@ -21,7 +24,7 @@ function landing(id: IslandId, scene: THREE.Scene) {
     const terrain = makeIsland(id);
     const center = centerOf(id);
     root.position.set(center.x, 0, center.z);
-    const turn = origin ? 0 : angleOf(id) + Math.PI;
+    const turn = origin ? 0 : routeTo(id).heading + Math.PI;
     art.group.rotation.y = turn;
     root.add(terrain, art.group);
     scene.add(root);
@@ -31,8 +34,9 @@ function landing(id: IslandId, scene: THREE.Scene) {
     horizon.add(art.silhouette);
     scene.add(horizon);
     const bridge = origin ? undefined : makeBridge(id);
-    const mantle = origin ? undefined : makeMantle(id);
-    if (bridge && mantle) scene.add(bridge, mantle);
+    const mantle = !origin && parentOf(id) === 'origin' ? makeMantle(id) : undefined;
+    if (bridge) scene.add(bridge);
+    if (mantle) scene.add(mantle);
     return {
         art,
         root,
@@ -41,6 +45,7 @@ function landing(id: IslandId, scene: THREE.Scene) {
         mantle,
         terrain,
         bloom: 0,
+        reveal: 0,
         impulse: 0,
         motion: { weight: 0, pitchSum: 0, decaySum: 0 },
         center,
@@ -64,7 +69,7 @@ function waystone(id: Destination) {
     );
     arrow.rotation.x = Math.PI / 2;
     arrow.position.y = 0.09;
-    stone.rotation.y = angleOf(id);
+    stone.rotation.y = routeTo(id).heading;
     stone.add(arrow);
     return stone;
 }
@@ -74,7 +79,7 @@ export class World {
     readonly lands: Record<IslandId, ReturnType<typeof landing>>;
     readonly stones: Record<Destination, ReturnType<typeof waystone>>;
     overview = 0;
-    private reveal = 0;
+    overviewScale = 1;
     private pad?: Destination;
 
     constructor(scene: THREE.Scene) {
@@ -109,6 +114,7 @@ export class World {
     selectAt(x: number, z: number) {
         if (!this.session.awakened) return;
         const nearest = destinations.find((id) => {
+            if (!this.session.discoverable(id) || this.session.ready.has(id)) return false;
             const p = padOf(id);
             return Math.hypot(x - p.x, z - p.z) < 0.56;
         });
@@ -164,7 +170,13 @@ export class World {
             );
         }
         this.session.advance(dt);
-        this.reveal = THREE.MathUtils.damp(this.reveal, this.session.awakened ? 1 : 0, 2.6, dt);
+        // Keep the original panorama until a branch grows beyond its shores.
+        let extent = innerExtent;
+        for (const id of destinations) {
+            const amount = THREE.MathUtils.smootherstep(this.session.fraction(id), 0, 1);
+            extent = Math.max(extent, innerExtent + (extentOf(id) - innerExtent) * amount);
+        }
+        this.overviewScale = extent / innerExtent;
         for (const id of islands) {
             const land = this.lands[id];
             const amount = this.session.fraction(id);
@@ -172,16 +184,20 @@ export class World {
             land.root.visible = amount > 0;
             land.root.scale.setScalar(0.05 + 0.95 * ease);
             land.root.position.y = -1.7 * (1 - ease);
-            if (land.bridge && land.mantle) {
+            if (land.bridge) {
                 land.bridge.visible = amount > 0;
+                land.bridge.scale.set(1, 0.1 + 0.9 * ease, 0.01 + 0.99 * ease);
+            }
+            if (land.mantle) {
                 const planet = THREE.MathUtils.smootherstep(this.overview, 0.32, 0.83);
                 land.mantle.visible = amount > 0 && planet > 0.001;
                 land.mantle.position.y = -1 - 10 * (1 - planet);
-                land.bridge.scale.set(1, 0.1 + 0.9 * ease, 0.01 + 0.99 * ease);
-                land.mantle.scale.setScalar(0.01 + 0.99 * ease);
+                land.mantle.scale.setScalar((0.01 + 0.99 * ease) * this.overviewScale);
             }
-            land.horizon.visible = id !== 'origin' && this.reveal > 0.001 && ease < 0.96;
-            const silhouette = this.reveal * (1 - ease);
+            const discoverable = id !== 'origin' && this.session.discoverable(id);
+            land.reveal = THREE.MathUtils.damp(land.reveal, discoverable ? 1 : 0, 2.6, dt);
+            land.horizon.visible = land.reveal > 0.001 && ease < 0.96;
+            const silhouette = land.reveal * (1 - ease);
             land.horizon.scale.setScalar(0.85 * silhouette);
             land.horizon.position.y = -0.35 * (1 - silhouette);
             land.bloom = THREE.MathUtils.damp(land.bloom, this.session.growth[id] / 5, 1.3, dt);
@@ -204,8 +220,9 @@ export class World {
         }
         for (const id of destinations) {
             const stone = this.stones[id];
-            stone.visible = this.reveal > 0.008;
-            stone.scale.setScalar(this.reveal * (this.session.target === id ? 1.23 : 1));
+            const reveal = this.lands[id].reveal;
+            stone.visible = reveal > 0.008 && !this.session.ready.has(id);
+            stone.scale.setScalar(reveal * (this.session.target === id ? 1.23 : 1));
             stone.material.emissiveIntensity = this.session.target === id ? 0.6 : 0.08;
         }
     }
