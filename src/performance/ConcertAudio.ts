@@ -17,7 +17,27 @@ interface Part {
     cursor: number;
     harmony?: readonly HarmonySpan[];
     began: number;
+    until: number;
     pan: number;
+    tapGate?: number;
+    onStart?: (at: number) => void;
+}
+
+interface Request {
+    key: string;
+    at: number;
+    pan: number;
+    tapGate: number;
+    tapped: boolean;
+    make: (at: number) => Arrangement | undefined;
+    onStart: (at: number) => void;
+    staged?: Part;
+    nextBoundary?: (now: number) => number;
+}
+
+function launchOrder(key: string) {
+    if (/^[890]$/.test(key)) return 0;
+    return /^[1-7]$/.test(key) ? 1 : 2;
 }
 
 interface Voice {
@@ -28,11 +48,13 @@ interface Voice {
     note: PerformanceNote;
     start: number;
     end: number;
+    releaseAt: number;
     level: number;
     attack: number;
 }
 
 export interface ConcertCue {
+    at: number;
     key: string;
     instrument: Instrument;
     midi: number;
@@ -43,6 +65,8 @@ export interface ConcertCue {
 const lookAhead = 0.14;
 export const voiceLimit = 48;
 const releaseTime = 0.19;
+// DynamicsCompressorNode inserts a fixed 6 ms look-ahead in the master signal path.
+const compressorDelay = 0.006;
 const samples: readonly Sample[] = bank.samples;
 const amplitude: Record<Instrument, number> = {
     bass: 0.45,
@@ -74,6 +98,10 @@ const spectra: Partial<Record<Instrument, number[]>> = {
     reed: [0.82, 0.69, 0.32, 0.41, 0.16, 0.18, 0.08, 0.1],
 };
 
+function playbackRunning(context: BaseAudioContext) {
+    return 'startRendering' in context || context.state === 'running';
+}
+
 function roomImpulse(context: BaseAudioContext) {
     const length = Math.ceil(context.sampleRate * 0.56);
     const impulse = context.createBuffer(2, length, context.sampleRate);
@@ -96,13 +124,29 @@ export class ConcertAudio {
     private buffers = new Map<string, AudioBuffer>();
     private waves = new Map<string, PeriodicWave>();
     private parts = new Map<string, Part>();
+    private pending = new Map<string, Request>();
     private voices = new Set<Voice>();
+    private tails = new Set<Voice>();
     private cues: { at: number; voice: Voice; cue: ConcertCue }[] = [];
     private loading?: Promise<void>;
     private clock?: ReturnType<typeof setInterval>;
     private volume = 0.8;
     private muted = false;
     private disposed = false;
+    private listeningForState = false;
+    private wasRunning = false;
+    private generation = 0;
+
+    onInterrupted?: () => void;
+
+    private readonly stateChanged = () => {
+        const running = this.context?.state === 'running';
+        if (this.wasRunning && !running) {
+            this.releaseAll();
+            this.onInterrupted?.();
+        }
+        this.wasRunning = running;
+    };
 
     constructor(
         private onNote: (cue: ConcertCue) => void = () => {},
@@ -115,6 +159,11 @@ export class ConcertAudio {
         if (this.disposed) return;
         const context = (this.context ??= new AudioContext({ latencyHint: 'interactive' }));
         if (!this.bus) this.connect(context);
+        if (!this.listeningForState && !('startRendering' in context) && context.addEventListener) {
+            this.wasRunning = context.state === 'running';
+            context.addEventListener('statechange', this.stateChanged);
+            this.listeningForState = true;
+        }
         const resume =
             'resume' in context && !('startRendering' in context) && context.state === 'suspended'
                 ? (context as AudioContext).resume()
@@ -160,45 +209,183 @@ export class ConcertAudio {
         );
     }
 
-    play(key: string, arrangement: Arrangement, pan = 0) {
-        if (!this.context || !this.bus || !arrangement.notes.length || this.disposed) return;
-        this.stopPart(key, 0.06);
-        const part: Part = {
+    get currentTime() {
+        return this.context?.currentTime ?? 0;
+    }
+
+    private startClock() {
+        if (!this.clock && this.context && !('startRendering' in this.context))
+            this.clock = setInterval(() => this.update(), 20);
+    }
+
+    private part(key: string, arrangement: Arrangement, at: number, pan: number): Part {
+        return {
             key,
             held: arrangement.held,
             harmony: arrangement.harmony,
-            began: this.context.currentTime,
+            began: at,
+            until: Infinity,
             notes: [...arrangement.notes].sort((a, b) => a.start - b.start),
             cursor: 0,
             pan: Math.max(-1, Math.min(1, pan)),
         };
-        this.parts.set(key, part);
+    }
+
+    /** Low-level immediate audition of an already prepared score. */
+    play(key: string, arrangement: Arrangement, pan = 0) {
+        if (!this.context || !this.bus || !arrangement.notes.length || this.disposed) return;
+        const now = this.currentTime;
         this.update();
-        if (!this.clock && !('startRendering' in this.context)) {
-            this.clock = setInterval(() => this.update(), 30);
-        }
+        this.discardPending(key);
+        const previous = this.parts.get(key);
+        if (previous) this.cut(previous, now, 0.06);
+        this.parts.delete(key);
+        this.parts.set(key, this.part(key, arrangement, now, pan));
+        this.update();
+        this.startClock();
+    }
+
+    pendingTime(key: string) {
+        const time = this.pending.get(key)?.at;
+        return time !== undefined && time > this.currentTime ? time : undefined;
+    }
+
+    /** Keep one unplayed launch per physical key. The sounding owner continues up to its boundary. */
+    queue(
+        key: string,
+        at: number,
+        make: (at: number) => Arrangement | undefined,
+        pan: number,
+        tapGate: number,
+        onStart: (at: number) => void,
+        nextBoundary?: (now: number) => number,
+    ) {
+        if (
+            !this.context ||
+            !playbackRunning(this.context) ||
+            !this.bus ||
+            this.disposed ||
+            !Number.isFinite(at)
+        )
+            return false;
+        this.update();
+        const previous = this.pending.get(key);
+        // A second tap on a pending key takes ownership of its already promised boundary.
+        const target = previous?.at ?? (nextBoundary ? at : Math.max(this.currentTime, at));
+        this.invalidateFrom(target, launchOrder(key) - (previous ? 1 : 0));
+        this.pending.delete(key);
+        this.pending.set(key, {
+            key,
+            at: target,
+            make,
+            pan,
+            tapGate,
+            tapped: false,
+            onStart,
+            nextBoundary,
+        });
+        this.update();
+        this.startClock();
+        return true;
     }
 
     release(key: string) {
-        if (this.parts.get(key)?.held) this.stopPart(key, releaseTime);
+        this.update();
+        const waiting = this.pending.get(key);
+        if (waiting) {
+            if (!waiting.tapped) {
+                waiting.tapped = true;
+                if (waiting.staged?.held) {
+                    const end = waiting.at + waiting.staged.notes[0].start + waiting.tapGate;
+                    this.cut(waiting.staged, end, releaseTime);
+                    this.invalidateFrom(end);
+                    this.update();
+                }
+            }
+            return;
+        }
+        const part = this.parts.get(key);
+        if (part?.held) {
+            const firstAttack = part.began + part.notes[0].start;
+            const end =
+                firstAttack >= this.presentationTime(this.currentTime) && part.tapGate !== undefined
+                    ? Math.max(firstAttack + part.tapGate, this.currentTime)
+                    : this.currentTime;
+            this.cut(part, end, releaseTime);
+            if (end <= this.currentTime) this.parts.delete(key);
+            this.invalidateFrom(end);
+            this.update();
+        }
     }
 
     releaseAll() {
-        for (const key of this.parts.keys()) this.stopPart(key, releaseTime);
+        // Settle only voices already submitted to Web Audio. A delayed timer must never
+        // create a new source just because the player is leaving the region.
+        if (!this.disposed && this.context && playbackRunning(this.context)) {
+            this.presentCues(this.currentTime);
+        }
+        this.generation++;
+        for (const key of this.pending.keys()) this.discardPending(key);
+        for (const part of this.parts.values()) this.cut(part, this.currentTime, releaseTime);
+        this.parts.clear();
+        this.cues = [];
+        for (const voice of this.voices) voice.releaseAt = -Infinity;
+        if (this.clock) clearInterval(this.clock);
+        this.clock = undefined;
     }
 
-    private stopPart(key: string, tail: number) {
-        const part = this.parts.get(key);
-        if (!part || !this.context) return;
-        this.parts.delete(key);
-        this.cues = this.cues.filter((item) => item.voice.part !== part);
-        for (const voice of this.voices) {
-            if (voice.part === part) this.fadeVoice(voice, this.context.currentTime, tail);
+    private discardPending(key: string) {
+        const record = this.pending.get(key);
+        if (record?.staged) this.cut(record.staged, this.currentTime, releaseTime);
+        this.pending.delete(key);
+    }
+
+    // A foundation can arrive after an ornament was staged for the same downbeat.
+    // Cancel only future sources before revoicing that boundary against the new harmony.
+    private invalidateFrom(at: number, afterRank = -1) {
+        for (const request of this.pending.values()) {
+            if (
+                request.staged &&
+                (request.at > at || (request.at === at && launchOrder(request.key) > afterRank))
+            ) {
+                this.cut(request.staged, this.currentTime, 0);
+                request.staged = undefined;
+            }
+        }
+    }
+
+    // Independent arithmetic paths can place a score onset a few ULPs below the
+    // quantized replacement on the very same audio sample.
+    private sameOrLater(onset: number, boundary: number) {
+        return onset >= boundary - 0.5 / this.context!.sampleRate;
+    }
+
+    private cut(part: Part, at: number, tail: number) {
+        if (at > part.until) return;
+        part.until = at;
+        this.cues = this.cues.filter(
+            (item) => item.voice.part !== part || !this.sameOrLater(item.at, at),
+        );
+        for (const item of this.cues) {
+            if (item.voice.part === part)
+                item.cue.duration = Math.min(item.cue.duration, at - item.at);
+        }
+        for (const voice of [...this.voices, ...this.tails]) {
+            if (voice.part !== part) continue;
+            if (this.sameOrLater(voice.start, at) && voice.start > this.currentTime) {
+                voice.source.stop(this.currentTime);
+                voice.end = this.currentTime;
+                this.voices.delete(voice);
+                this.tails.delete(voice);
+            } else {
+                this.fadeVoice(voice, at, tail);
+            }
         }
     }
 
     private fadeVoice(voice: Voice, now: number, tail: number) {
         if (voice.end <= now) return;
+        voice.releaseAt = Math.min(voice.releaseAt, now);
         // Lookahead may already have queued the next note of a rolled chord.
         // A key-up before that onset must cancel it before its source can start.
         if (voice.start > now) {
@@ -222,58 +409,160 @@ export class ConcertAudio {
     }
 
     update() {
-        if (!this.context) return;
-        const now = this.context.currentTime;
-        for (const part of this.parts.values()) {
-            while (part.cursor < part.notes.length) {
-                const note = part.notes[part.cursor];
-                const start = part.began + note.start;
-                if (start > now + lookAhead) break;
-                part.cursor++;
-                const end = start + note.duration;
-                if (end <= now) continue;
-                const voice = this.sound(part, note, Math.max(start, now), end);
-                this.cues.push({
-                    at: start,
-                    voice,
-                    cue: {
-                        key: part.key,
-                        midi: note.midi,
-                        instrument: note.instrument,
-                        velocity: note.velocity,
-                        duration: note.duration,
-                    },
-                });
+        const context = this.context;
+        if (this.disposed || !context || !playbackRunning(context)) return;
+        const now = context.currentTime;
+        const horizon = now + lookAhead;
+        // A main-thread stall may have skipped the entire look-ahead window. Keep the
+        // full gesture on its next legal grid, including a short tap whose gate elapsed.
+        for (const request of this.pending.values()) {
+            if (!request.staged && request.at < now && request.nextBoundary) {
+                const next = request.nextBoundary(now);
+                request.at = next;
+                this.invalidateFrom(next, launchOrder(request.key) - 1);
             }
         }
-        const future = [];
-        for (const item of this.cues) {
-            if (item.at <= now) this.onNote(item.cue);
-            else future.push(item);
+        // Materialize in score time, even when several boundaries enter one look-ahead window.
+        const requests = [...this.pending.values()]
+            .filter((request) => !request.staged && request.at <= horizon)
+            .sort((a, b) => a.at - b.at || launchOrder(a.key) - launchOrder(b.key));
+        for (const request of requests) {
+            const arrangement = request.make(request.at);
+            if (!arrangement?.notes.length) {
+                this.pending.delete(request.key);
+                continue;
+            }
+            const part = this.part(request.key, arrangement, request.at, request.pan);
+            part.onStart = request.onStart;
+            part.tapGate = request.tapGate;
+            if (request.tapped && part.held) {
+                part.until = request.at + part.notes[0].start + request.tapGate;
+            }
+            request.staged = part;
+            const previous = this.parts.get(request.key);
+            if (previous) this.cut(previous, request.at, 0.06);
         }
-        this.cues = future;
+        for (const part of this.parts.values()) this.scheduleNotes(part, now, horizon);
+        for (const request of this.pending.values()) {
+            if (request.staged) this.scheduleNotes(request.staged, now, horizon);
+        }
+        const reached = [...this.pending.values()]
+            .filter((request) => request.staged && request.at <= now)
+            .sort((a, b) => a.at - b.at || launchOrder(a.key) - launchOrder(b.key));
+        for (const request of reached) {
+            this.parts.delete(request.key);
+            this.parts.set(request.key, request.staged!);
+            this.pending.delete(request.key);
+        }
+
+        this.presentCues(now);
+
         for (const [key, part] of this.parts) {
+            if (part.until <= now) {
+                this.parts.delete(key);
+                continue;
+            }
             if (part.held || part.cursor < part.notes.length) continue;
             if (![...this.voices].some((voice) => voice.part === part)) this.parts.delete(key);
         }
-        if (!this.parts.size && !this.cues.length && this.clock) {
+        if (!this.parts.size && !this.pending.size && !this.cues.length && this.clock) {
             clearInterval(this.clock);
             this.clock = undefined;
+        }
+    }
+
+    private presentCues(now: number) {
+        // A delayed JS wake-up can cover several onsets. Deliver each at most once and in
+        // musical order; Web Audio has already taken care of their sample-accurate attacks.
+        const generation = this.generation;
+        const presented = this.presentationTime(now);
+        const due = this.cues.filter((item) => item.at <= presented);
+        this.cues = this.cues.filter((item) => item.at > presented);
+        due.sort((a, b) => a.at - b.at || launchOrder(a.cue.key) - launchOrder(b.cue.key));
+        for (const { at, voice, cue } of due) {
+            const started = voice.part.onStart;
+            voice.part.onStart = undefined;
+            started?.(at);
+            if (generation !== this.generation) break;
+            this.onNote(cue);
+            if (generation !== this.generation) break;
+        }
+    }
+
+    // AudioContext.currentTime is the rendering head. Long-output-latency devices can
+    // actually play several buffers behind it; timestamps map that output back to score time.
+    private presentationTime(now: number) {
+        const context = this.context as AudioContext;
+        const stamp = context.getOutputTimestamp?.();
+        if (stamp?.performanceTime && stamp.contextTime !== undefined) {
+            const elapsed = (performance.now() - stamp.performanceTime) / 1000;
+            return Math.min(now, stamp.contextTime + Math.max(0, elapsed)) - compressorDelay;
+        }
+        return now;
+    }
+
+    private scheduleNotes(part: Part, now: number, horizon: number) {
+        while (part.cursor < part.notes.length) {
+            const note = part.notes[part.cursor];
+            const start = part.began + note.start;
+            if (start > horizon || this.sameOrLater(start, part.until)) break;
+            part.cursor++;
+            const end = Math.min(start + note.duration, part.until);
+            if (end <= now) continue;
+            const at = Math.max(start, now);
+            const voice = this.sound(part, note, at, end);
+            this.cues.push({
+                at,
+                voice,
+                cue: {
+                    key: part.key,
+                    at,
+                    midi: note.midi,
+                    instrument: note.instrument,
+                    velocity: note.velocity,
+                    duration: end - at,
+                },
+            });
         }
     }
 
     private sound(part: Part, note: PerformanceNote, start: number, end: number) {
         const context = this.context!;
         if (this.voices.size >= voiceLimit) {
-            // Prefer a voice already in its release. A short crossfade avoids a discontinuity.
-            let victim: Voice | undefined;
+            // With 24 physical keys and 48 voice slots we can preserve at least one
+            // attack per unplayed gesture when dense chords share a boundary.
+            const firstAttacks = new Map<Part, number>();
             for (const voice of this.voices) {
-                if (!victim || voice.end < victim.end) victim = voice;
+                if (
+                    voice.part.onStart &&
+                    voice.start === voice.part.began + voice.part.notes[0].start
+                ) {
+                    firstAttacks.set(voice.part, (firstAttacks.get(voice.part) ?? 0) + 1);
+                }
+            }
+            let victim: Voice | undefined;
+            let bestRank = Infinity;
+            for (const voice of this.voices) {
+                const onlyAttack =
+                    firstAttacks.get(voice.part) === 1 &&
+                    voice.start === voice.part.began + voice.part.notes[0].start;
+                const rank = onlyAttack && voice.start >= start ? 1 : 0;
+                if (!victim || rank < bestRank || (rank === bestRank && voice.end < victim.end)) {
+                    victim = voice;
+                    bestRank = rank;
+                }
             }
             if (victim) {
-                this.fadeVoice(victim, context.currentTime, 0.012);
+                // Voices already scheduled for a later attack must remain cancellable
+                // until they end, even after this polyphony slot is reassigned.
+                if (victim.start >= start && victim.start > context.currentTime) {
+                    victim.source.stop(context.currentTime);
+                    this.cues = this.cues.filter((item) => item.voice !== victim);
+                } else {
+                    this.fadeVoice(victim, start, 0.012);
+                    this.tails.add(victim);
+                }
                 this.voices.delete(victim);
-                this.cues = this.cues.filter((item) => item.voice !== victim);
             }
         }
         const source = this.sourceFor(note);
@@ -318,12 +607,14 @@ export class ConcertAudio {
             note,
             start,
             end: end + tail,
+            releaseAt: end,
             level,
             attack,
         };
         this.voices.add(voice);
         source.onended = () => {
             this.voices.delete(voice);
+            this.tails.delete(voice);
             source.disconnect();
             color?.disconnect();
             envelope.disconnect();
@@ -388,25 +679,45 @@ export class ConcertAudio {
         }
     }
 
-    get activeHarmony(): HarmonySpan | undefined {
-        const now = this.context?.currentTime ?? 0;
+    private *partsAt(at: number) {
+        for (const part of this.parts.values()) {
+            if (part.began <= at && at < part.until) yield part;
+        }
+        for (const request of this.pending.values()) {
+            const part = request.staged;
+            if (part && part.began <= at && at < part.until) yield part;
+        }
+    }
+
+    harmonyAt(at: number): HarmonySpan | undefined {
         let held: HarmonySpan | undefined;
         let sequenced: HarmonySpan | undefined;
-        // Parts retain keydown order. Reattacking a key moves its new part to the end.
-        for (const part of this.parts.values()) {
+        let heldSince = -Infinity;
+        let sequencedSince = -Infinity;
+        for (const part of this.partsAt(at)) {
             const span = part.harmony?.find(
-                (s) => now >= part.began + s.start && now < part.began + s.end,
+                (s) => at >= part.began + s.start && at < part.began + s.end,
             );
             if (!span) continue;
-            if (part.held) held = span;
-            else sequenced = span;
+            if (part.held && part.began >= heldSince) {
+                held = span;
+                heldSince = part.began;
+            } else if (!part.held && part.began >= sequencedSince) {
+                sequenced = span;
+                sequencedSince = part.began;
+            }
         }
         return held ?? sequenced;
     }
 
+    get activeHarmony() {
+        return this.harmonyAt(this.currentTime);
+    }
+
     /** Pitch center and intensity of sustained expression voices that have reached their onset. */
     get heldExpression() {
-        const now = this.context?.currentTime ?? 0;
+        if (!this.context) return undefined;
+        const now = this.presentationTime(this.currentTime);
         let weight = 0,
             pitches = 0,
             strength = 0;
@@ -414,8 +725,9 @@ export class ConcertAudio {
             if (
                 !voice.part.held ||
                 voice.part.harmony ||
+                voice.note.duration !== Infinity ||
                 voice.start > now ||
-                voice.end !== Infinity
+                voice.releaseAt <= now
             )
                 continue;
             const { midi, velocity } = voice.note;
@@ -426,23 +738,41 @@ export class ConcertAudio {
         return weight > 0 ? { midi: pitches / weight, strength } : undefined;
     }
 
-    get activeNotes(): number[] {
-        const now = this.context?.currentTime ?? 0;
+    notesAt(at: number): number[] {
         const notes = new Set<number>();
         for (const voice of this.voices) {
-            if (voice.note.instrument !== 'drums' && voice.start <= now && voice.end > now) {
+            if (voice.note.instrument !== 'drums' && voice.start <= at && voice.end > at)
                 notes.add(voice.note.midi);
+        }
+        // During batch arrangement some simultaneous new voices have not been allocated yet.
+        for (const part of this.partsAt(at)) {
+            for (let i = part.cursor; i < part.notes.length; i++) {
+                const note = part.notes[i];
+                const start = part.began + note.start;
+                if (start > at) break;
+                if (note.instrument !== 'drums' && start + note.duration > at) notes.add(note.midi);
             }
         }
         return [...notes];
     }
 
+    get activeNotes() {
+        return this.notesAt(this.currentTime);
+    }
+
     get stats() {
-        return { voices: this.voices.size, samples: this.buffers.size, parts: this.parts.size };
+        return {
+            voices: this.voices.size,
+            samples: this.buffers.size,
+            parts: this.parts.size,
+            pending: this.pending.size,
+        };
     }
 
     dispose() {
         this.disposed = true;
+        if (this.listeningForState)
+            this.context?.removeEventListener('statechange', this.stateChanged);
         this.releaseAll();
         if (this.clock) clearInterval(this.clock);
         this.bus?.disconnect();

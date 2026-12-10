@@ -114,15 +114,19 @@ function begin() {
         element('place-name').textContent = atlas[id].title;
         showHint();
     }
+    let performed = 0;
+    const performedByKey: Record<string, number> | undefined = inspect ? {} : undefined;
+    keyboard.onInput = (_key, at) => pilot.prepare(at - audio.currentTime);
+    keyboard.onClear = () => pilot.cancelPreparation();
     keyboard.onPerformance = (key) => {
+        performed++;
+        if (performedByKey) performedByKey[key] = (performedByKey[key] ?? 0) + 1;
         const known = world.session.awakened;
         world.session.perform(keyboard.region);
         if (!known && world.session.awakened) {
             pilot.reveal();
             say('Walk onto an island marker to choose where to grow.', 7);
         }
-        world.pulse(keyboard.region, /^[0-9]$/.test(key) ? 0.82 : 0.2);
-        pilot.resonate();
     };
     pilot.onTravel = (x, y) => {
         if (teleportAt || fadeEnd || menu.open) return;
@@ -181,18 +185,23 @@ function begin() {
         refreshMenu();
         menu.showModal();
     }
-    menu.addEventListener('close', () => {
+    function closeMenu() {
+        menu.close();
         pilot.paused = false;
         keyboard.enabled = true;
         canvas.focus();
+    }
+    menu.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeMenu();
     });
     element('tuning').onclick = openMenu;
-    element('done').onclick = element('close').onclick = () => menu.close();
+    element('done').onclick = element('close').onclick = closeMenu;
     window.addEventListener('keydown', (e) => {
         if (!started || e.code !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
         if (e.repeat) return;
-        if (menu.open) menu.close();
+        if (menu.open) closeMenu();
         else openMenu();
     });
     menu.addEventListener('keydown', (e) => {
@@ -350,6 +359,8 @@ function begin() {
             );
             canvas.dataset.state = JSON.stringify({
                 region: keyboard.region,
+                performed,
+                performedByKey,
                 playedKeys: [...(inspectedCues?.get(keyboard.region) ?? [])],
                 position: [pos.x, pos.z],
                 camera: [camera.position.x, camera.position.z],

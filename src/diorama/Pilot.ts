@@ -91,6 +91,8 @@ export class Pilot {
     };
     private stride = 0;
     private impulse = 0;
+    private anticipation = 0;
+    private anticipationUntil = 0;
     private look = new THREE.Vector3();
     private desiredEye = new THREE.Vector3();
     private desiredLook = new THREE.Vector3();
@@ -195,6 +197,15 @@ export class Pilot {
     clear() {
         this.keys.clear();
         this.velocity.set(0, 0);
+        this.cancelPreparation();
+    }
+    prepare(wait: number) {
+        this.anticipation = 1;
+        this.anticipationUntil = Math.max(this.anticipationUntil, performance.now() / 1000 + wait);
+    }
+    cancelPreparation() {
+        this.anticipation = 0;
+        this.anticipationUntil = 0;
     }
     resonate() {
         this.impulse = 1;
@@ -244,6 +255,12 @@ export class Pilot {
         const speed = this.velocity.length();
         this.stride += speed * dt * 5;
         this.impulse = THREE.MathUtils.damp(this.impulse, 0, 5, dt);
+        this.anticipation = THREE.MathUtils.damp(
+            this.anticipation,
+            time < this.anticipationUntil ? 0.45 : 0,
+            9,
+            dt,
+        );
         if (speed > 0.1) {
             const target = Math.atan2(this.velocity.x, this.velocity.y);
             this.facing +=
@@ -255,9 +272,10 @@ export class Pilot {
         group.rotation.y = this.facing;
         body.position.y =
             Math.abs(Math.sin(this.stride)) * 0.045 * Math.min(1, speed) + this.impulse * 0.045;
+        body.rotation.x = -0.12 * this.anticipation;
         body.scale.set(
             1 + this.impulse * 0.045,
-            1 - 0.06 * this.impulse + Math.sin(time * 1.8) * 0.006,
+            1 - 0.06 * this.impulse - 0.065 * this.anticipation + Math.sin(time * 1.8) * 0.006,
             1,
         );
         boots.forEach(
