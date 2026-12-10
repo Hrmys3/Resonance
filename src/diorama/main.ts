@@ -1,0 +1,361 @@
+import * as THREE from 'three';
+import { ConcertAudio } from '../performance/ConcertAudio';
+import { Keyboard } from '../performance/Keyboard';
+import { modeNames, profiles } from '../performance/Profiles';
+import { atlas, centerOf, destinations, entryOf, padOf, type IslandId } from './Atlas';
+import { Lens } from './Lens';
+import { Pilot } from './Pilot';
+import { World } from './World';
+import './style.css';
+
+function element<T extends HTMLElement = HTMLElement>(id: string) {
+    return document.getElementById(id) as T;
+}
+
+function begin() {
+    const canvas = element<HTMLCanvasElement>('world');
+    const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+    });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.info.autoReset = false;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 95);
+    scene.add(new THREE.HemisphereLight('#f3f8ee', '#9aa9a4', 1.6));
+    const sun = new THREE.DirectionalLight('#fff0d9', 1.85);
+    sun.position.set(-11, 18, 9);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 55 });
+    sun.shadow.normalBias = 0.045;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+    const lens = new Lens(renderer);
+    const world = new World(scene);
+    const pilot = new Pilot(canvas, camera, scene);
+    const audio = new ConcertAudio((cue) => {
+        world.pulse(keyboard.region, 0.4 + cue.velocity * 0.9);
+        pilot.resonate();
+    });
+    const keyboard = new Keyboard(audio);
+    const menu = element<HTMLDialogElement>('menu');
+    const start = element<HTMLButtonElement>('start');
+    const hint = element('keys');
+    const announcement = element('announcement');
+    const veil = element('veil');
+    const focus = new THREE.Vector3();
+    const ray = new THREE.Raycaster();
+    const coords = new THREE.Vector2();
+    const labels = destinations.map((id) => {
+        const label = document.createElement('span');
+        label.className = 'way';
+        label.textContent = atlas[id].title;
+        label.hidden = true;
+        element('wayfinding').append(label);
+        return { id, label };
+    });
+    const inspect = new URLSearchParams(location.search).has('inspect');
+    let hintUntil = 0,
+        noticeUntil = 0,
+        teleportAt = 0,
+        fadeEnd = 0,
+        warpTo: IslandId | undefined;
+    let lastForm = world.session.forming,
+        lastRegion: IslandId = 'origin';
+    let lastReady = 1,
+        lastShadow = 0,
+        lastInspect = 0,
+        muted = false;
+    let started = false;
+    const say = (text: string, seconds = 3) => {
+        announcement.textContent = text;
+        announcement.classList.add('show');
+        noticeUntil = performance.now() + seconds * 1000;
+    };
+    function showHint() {
+        element('letters').hidden = keyboard.region === 'origin';
+        hint.hidden = false;
+        hint.classList.remove('faded');
+        hintUntil = performance.now() + 8000;
+    }
+    function arrive(id: IslandId) {
+        keyboard.enter(id);
+        lastRegion = id;
+        element('place-name').textContent = atlas[id].title;
+        showHint();
+    }
+    keyboard.onPerformance = () => {
+        const known = world.session.awakened;
+        world.session.perform(keyboard.region);
+        if (!known && world.session.awakened) {
+            pilot.reveal();
+            say('Walk onto an island marker to choose where to grow.', 7);
+        }
+        world.pulse(keyboard.region, 0.82);
+        pilot.resonate();
+    };
+    pilot.onTravel = (x, y) => {
+        if (teleportAt || fadeEnd || menu.open) return;
+        coords.set((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2);
+        ray.setFromCamera(coords, camera);
+        const id = world.pick(ray);
+        if (!id) return;
+        keyboard.enabled = false;
+        keyboard.clear();
+        pilot.clear();
+        pilot.paused = true;
+        veil.classList.add('active');
+        warpTo = id;
+        teleportAt = performance.now() + 165;
+    };
+    const names = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    function refreshMenu() {
+        const setting = keyboard.setting;
+        for (const [container, options, selected] of [
+            ['tonics', names, names[setting.tonic]],
+            [
+                'modes',
+                profiles[keyboard.region].modes.map((mode) => modeNames[mode]),
+                modeNames[setting.mode],
+            ],
+        ] as const) {
+            const row = element(container);
+            row.replaceChildren(
+                ...options.map((text, i) => {
+                    const button = document.createElement('button');
+                    button.textContent = text;
+                    button.setAttribute('aria-pressed', String(text === selected));
+                    button.onclick = () => {
+                        if (container === 'tonics') keyboard.tune(i, setting.mode);
+                        else keyboard.tune(setting.tonic, profiles[keyboard.region].modes[i]);
+                        refreshMenu();
+                        (element(container).children[i] as HTMLButtonElement).focus();
+                    };
+                    return button;
+                }),
+            );
+        }
+    }
+    function openMenu() {
+        if (!started || teleportAt || fadeEnd || menu.open) return;
+        pilot.clear();
+        pilot.paused = true;
+        keyboard.clear();
+        keyboard.enabled = false;
+        element('menu-place').textContent = atlas[keyboard.region].title.toUpperCase();
+        refreshMenu();
+        menu.showModal();
+    }
+    menu.addEventListener('close', () => {
+        pilot.paused = false;
+        keyboard.enabled = true;
+        canvas.focus();
+    });
+    element('tuning').onclick = openMenu;
+    element('done').onclick = element('close').onclick = () => menu.close();
+    window.addEventListener('keydown', (e) => {
+        if (!started || e.code !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        if (menu.open) menu.close();
+        else openMenu();
+    });
+    menu.addEventListener('keydown', (e) => {
+        const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+        if (!arrows.includes(e.key)) return;
+        e.preventDefault();
+        const controls = [...menu.querySelectorAll('button')];
+        const i = controls.indexOf(document.activeElement as HTMLButtonElement);
+        const next =
+            (i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + controls.length) %
+            controls.length;
+        controls[next].focus();
+    });
+    element('sound').onclick = () => {
+        muted = !muted;
+        audio.setMuted(muted);
+        const button = element('sound');
+        button.textContent = muted ? 'Sound off' : 'Sound on';
+        button.setAttribute('aria-label', muted ? 'Unmute instruments' : 'Mute instruments');
+        button.setAttribute('aria-pressed', String(muted));
+        canvas.focus();
+    };
+    const volume = element<HTMLInputElement>('volume');
+    volume.oninput = () => audio.setVolume(Number(volume.value) / 100);
+    audio.setVolume(Number(volume.value) / 100);
+    start.onclick = () => {
+        if (started) return;
+        started = true;
+        void audio
+            .start()
+            .catch(() => say('Sound could not start. Check your browser audio settings.', 5));
+        pilot.enabled = keyboard.enabled = true;
+        element('experience').classList.add('playing');
+        element('toolbar').hidden = false;
+        element('place').hidden = false;
+        arrive('origin');
+        canvas.focus();
+    };
+    const gl = renderer.getContext();
+    const gpuInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    const device = gpuInfo ? String(gl.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL)) : 'WebGL 2';
+    const low = /swiftshader|llvmpipe|software/i.test(device);
+    function resize() {
+        const w = window.innerWidth,
+            h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(
+            low ? Math.min(1, Math.sqrt(460000 / (w * h))) : Math.min(devicePixelRatio, 1.25),
+        );
+        renderer.setSize(w, h, false);
+        const maxPixels = low ? 350000 : 1500000;
+        const scale = Math.min(1.25, devicePixelRatio, Math.sqrt(maxPixels / (w * h)));
+        lens.resize(w, h, scale);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    let last = performance.now();
+    const walk = (x: number, z: number) => world.canWalk(x, z);
+    const project = (id: IslandId, height: number) => {
+        const p = centerOf(id);
+        return focus.set(p.x, height, p.z).project(camera);
+    };
+    function frame(now: number) {
+        const elapsed = Math.max(0, (now - last) / 1000);
+        last = now;
+        const dt = Math.min(0.1, elapsed);
+        if (document.hidden) {
+            requestAnimationFrame(frame);
+            return;
+        }
+        if (teleportAt && now >= teleportAt && warpTo) {
+            const p = entryOf(warpTo);
+            pilot.warp(p.x, p.z);
+            arrive(warpTo);
+            warpTo = undefined;
+            teleportAt = 0;
+            fadeEnd = now + 140;
+            pilot.paused = false;
+            keyboard.enabled = true;
+            veil.classList.remove('active');
+        }
+        if (fadeEnd && now >= fadeEnd) {
+            fadeEnd = 0;
+            pilot.paused = false;
+            keyboard.enabled = true;
+        }
+        world.overview = pilot.overview;
+        world.update(Math.min(0.4, elapsed), now / 1000);
+        pilot.step(dt, now / 1000, walk);
+        const pos = pilot.position;
+        const region = world.regionAt(pos.x, pos.z);
+        if (started && !warpTo && region && region !== lastRegion) arrive(region);
+        if (started && !menu.open && !pilot.paused) {
+            const selected = world.selectAt(pos.x, pos.z);
+            if (selected) say('Play to grow ' + atlas[selected].title + '.', 3.2);
+        }
+        if (world.session.forming !== lastForm) {
+            lastForm = world.session.forming;
+            if (lastForm) say('World Expansion · ' + atlas[lastForm].title, 3.6);
+        }
+        if (lastReady !== world.session.ready.size) {
+            lastReady = world.session.ready.size;
+            if (world.session.complete) say('Six islands, one world.', 4);
+        }
+        if (hintUntil && now > hintUntil) {
+            hint.classList.add('faded');
+            hintUntil = 0;
+        }
+        if (noticeUntil && now > noticeUntil) {
+            announcement.classList.remove('show');
+            noticeUntil = 0;
+        }
+        const pp = focus.copy(pos).project(camera);
+        const focusY = (pp.y + 1) / 2;
+        keyboard.pan = THREE.MathUtils.clamp(pp.x, -1, 1);
+        for (const { id, label } of labels) {
+            const overview = pilot.overview > 0.62;
+            const p = overview ? centerOf(id) : padOf(id);
+            const nearby =
+                keyboard.region === 'origin' && Math.hypot(pos.x - p.x, pos.z - p.z) < 1.15;
+            label.hidden = !world.session.awakened || (!overview && !nearby);
+            if (!label.hidden) {
+                focus.set(p.x, overview ? 2.6 : 0.42, p.z).project(camera);
+                label.style.left = 50 + focus.x * 50 + '%';
+                label.style.top = 50 - focus.y * 50 + '%';
+                label.classList.toggle('selected', world.session.target === id);
+            }
+        }
+        if (now - lastShadow > 300 && (!low || now - lastShadow > 650)) {
+            renderer.shadowMap.needsUpdate = true;
+            lastShadow = now;
+        }
+        renderer.info.reset();
+        lens.render(scene, camera, focusY, pilot.overview);
+        if (inspect && now - lastInspect > 95) {
+            lastInspect = now;
+            const places = Object.fromEntries(
+                [...world.session.ready].map((id) => {
+                    const p = project(id, 0.03);
+                    return [
+                        id,
+                        [
+                            canvas.clientWidth * (0.5 + p.x * 0.5),
+                            canvas.clientHeight * (0.5 - p.y * 0.5),
+                        ],
+                    ];
+                }),
+            );
+            canvas.dataset.state = JSON.stringify({
+                region: keyboard.region,
+                position: [pos.x, pos.z],
+                camera: [camera.position.x, camera.position.z],
+                heading: pilot.heading,
+                traveling: Boolean(teleportAt || fadeEnd),
+                growth: world.session.growth,
+                expansion: world.session.expansion,
+                target: world.session.target,
+                ready: [...world.session.ready],
+                forming: world.session.forming,
+                places,
+                zoom: pilot.overview,
+                setting: keyboard.setting,
+                calls: renderer.info.render.calls,
+                triangles: renderer.info.render.triangles,
+                device,
+                dt: elapsed,
+            });
+        }
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    start.disabled = false;
+    start.textContent = 'Enter the world';
+    window.addEventListener('pagehide', (e) => {
+        if (!e.persisted) audio.dispose();
+        else keyboard.clear();
+    });
+    document.addEventListener('visibilitychange', () => {
+        last = performance.now();
+        if (document.hidden) {
+            keyboard.clear();
+            pilot.clear();
+        }
+    });
+}
+
+try {
+    begin();
+} catch (error) {
+    console.error(error);
+    element('start').textContent = 'WebGL 2 is required';
+    element('intro').querySelector('p')!.textContent =
+        'Enable hardware acceleration in your browser and reload.';
+}

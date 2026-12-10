@@ -1,4 +1,7 @@
 export const chordDefinitions = {
+    major9: { intervals: [0, 4, 7, 11, 14], name: 'Major 9', label: '大九和弦' },
+    minor9: { intervals: [0, 3, 7, 10, 14], name: 'Minor 9', label: '小九和弦' },
+    dominant9: { intervals: [0, 4, 7, 10, 14], name: 'Dominant 9', label: '属九和弦' },
     major: { intervals: [0, 4, 7], name: 'Major', label: '大三和弦' },
     minor: { intervals: [0, 3, 7], name: 'Minor', label: '小三和弦' },
     diminished: { intervals: [0, 3, 6], name: 'Diminished', label: '减三和弦' },
@@ -75,7 +78,7 @@ export function createChord(root: number, type: ChordType): Chord {
 }
 export function identifyChord(notes: readonly number[]): Chord | null {
     const classes = [...new Set(notes.map((n) => assertMidi(n) % 12))];
-    if (![3, 4].includes(classes.length)) return null;
+    if (![3, 4, 5].includes(classes.length)) return null;
     for (const root of classes) {
         for (const type of Object.keys(chordDefinitions) as ChordType[]) {
             const chord = createChord(root, type);

@@ -1,0 +1,223 @@
+{
+    "id": "electronic",
+    "name": "Electronic Realm",
+    "tonic": 9,
+    "modes": ["dorian", "natural-minor", "mixolydian"],
+    "bpm": 104,
+    "instrument": "synth",
+    "chordSizes": [3, 3, 3, 3, 3, 3, 3],
+    "register": 61,
+    "progressions": [
+        {
+            "label": "Sequencer rail",
+            "degrees": [1, 1, 4, 7],
+            "beats": [2, 2, 2, 2]
+        },
+        {
+            "label": "Return voltage",
+            "degrees": [1, 3, 7, 4],
+            "beats": [2, 2, 2, 2]
+        },
+        {
+            "label": "Offset cell",
+            "degrees": [6, 4, 1, 5],
+            "beats": [1.5, 2.5, 1.5, 2.5]
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Skipped gate",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 55,
+            "held": false,
+            "steps": [
+                [0, 0, 0.17, 0.86],
+                [0.25, 1, 0.16, 0.59],
+                [0.5, 2, 0.32, 0.77],
+                [1, 0, 0.17, 0.86],
+                [1.5, 2, 0.32, 0.77]
+            ]
+        },
+        "Y": {
+            "label": "Two-head tape return",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 67,
+            "held": false,
+            "steps": [
+                [0, 0, 0.15, 0.98],
+                [0.25, 2, 0.15, 0.87],
+                [0.75, 0, 0.15, 0.52],
+                [1, 2, 0.15, 0.47],
+                [1.5, 0, 0.15, 0.26],
+                [1.75, 2, 0.15, 0.22]
+            ]
+        },
+        "U": {
+            "label": "Three-against-two clocks",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 55,
+            "held": false,
+            "steps": [
+                [0, 0, 0.2, 0.78],
+                [0, 4, 0.11, 0.57],
+                [0.5, 3, 0.11, 0.54],
+                [0.75, 0, 0.2, 0.74],
+                [1, 4, 0.11, 0.57],
+                [1.5, 0, 0.2, 0.78],
+                [1.5, 3, 0.11, 0.54],
+                [2, 4, 0.11, 0.57],
+                [2.25, 0, 0.2, 0.74],
+                [2.5, 3, 0.11, 0.54]
+            ]
+        },
+        "I": {
+            "label": "Four-step row",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 62,
+            "held": false,
+            "steps": [
+                [0, 0, 0.17],
+                [0.25, 2, 0.17],
+                [0.5, 1, 0.17],
+                [0.75, 3, 0.17],
+                [1, 0, 0.17],
+                [1.25, 2, 0.17],
+                [1.5, 1, 0.17],
+                [1.75, 3, 0.17]
+            ]
+        },
+        "O": {
+            "label": "Rotating three",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 72,
+            "held": false,
+            "steps": [
+                [0, 2, 0.22],
+                [0.375, 0, 0.21],
+                [0.75, 1, 0.21],
+                [1.125, 2, 0.2],
+                [1.5, 0, 0.22],
+                [1.875, 1, 0.26]
+            ]
+        },
+        "P": {
+            "label": "Mellotron-like wash",
+            "source": "chord",
+            "instrument": "pad",
+            "register": 66,
+            "held": true,
+            "steps": [
+                [0, 0, 1],
+                [0, 2, 1]
+            ]
+        },
+        "G": {
+            "label": "Step ratchet",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 63,
+            "held": false,
+            "steps": [
+                [0, 0, 0.32, 0.82],
+                [0.5, 2, 0.1, 0.72],
+                [0.625, 2, 0.1, 0.55],
+                [0.75, 2, 0.1, 0.48],
+                [0.875, 2, 0.1, 0.43],
+                [1, 1, 0.38, 0.79]
+            ]
+        },
+        "H": {
+            "label": "Pedal with free lead",
+            "source": "tonic",
+            "instrument": "organ",
+            "register": 61,
+            "held": false,
+            "steps": [
+                [0, 0, 2.68, 0.6, "pad"],
+                [0.34, 4, 0.53, 0.78],
+                [0.92, 5, 0.37, 0.65],
+                [1.48, 4, 0.67, 0.77],
+                [2.17, 2, 0.52, 0.72]
+            ]
+        },
+        "J": {
+            "label": "Bass sequencer",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 42,
+            "held": false,
+            "steps": [
+                [0, 0, 0.22],
+                [0.5, 0, 0.21],
+                [0.75, 2, 0.17],
+                [1.25, 0, 0.22],
+                [1.5, 3, 0.22]
+            ]
+        },
+        "K": {
+            "label": "Upper oscillator",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 76,
+            "held": true,
+            "steps": [[0, 2, 1]]
+        },
+        "L": {
+            "label": "Stepped register",
+            "source": "chord",
+            "instrument": "synth",
+            "register": 58,
+            "held": false,
+            "steps": [
+                [0, 0, 0.21],
+                [0.25, 3, 0.2],
+                [0.75, 0, 0.22],
+                [1, 4, 0.2],
+                [1.5, 1, 0.23]
+            ]
+        },
+        "B": {
+            "label": "Register coupling",
+            "source": "chord",
+            "instrument": "organ",
+            "register": 55,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.69],
+                [0.42, 3, 1, 0.47, "pad"],
+                [1.18, 5, 1, 0.34, "synth"]
+            ]
+        },
+        "N": {
+            "label": "Flute thread",
+            "source": "scale",
+            "instrument": "flute",
+            "register": 74,
+            "held": false,
+            "steps": [
+                [0, 0, 0.71],
+                [0.75, 1, 0.21],
+                [1, 4, 0.72],
+                [1.75, 2, 0.92]
+            ]
+        },
+        "M": {
+            "label": "Fading pulses",
+            "source": "chord",
+            "instrument": "pad",
+            "register": 63,
+            "held": false,
+            "steps": [
+                [0, 0, 0.65],
+                [0.75, 1, 0.49],
+                [1.5, 2, 0.37],
+                [2.25, 3, 0.32]
+            ]
+        }
+    }
+}

@@ -1,0 +1,156 @@
+import * as THREE from 'three';
+import { buildBiome } from './Art';
+import {
+    angleOf,
+    atlas,
+    centerOf,
+    destinations,
+    islands,
+    padOf,
+    type Destination,
+    type IslandId,
+} from './Atlas';
+import { makeBridge, makeIsland, makeMantle, onBridge, standingIsland } from './Terrain';
+import { WorldSession } from './WorldSession';
+
+function landing(id: IslandId, scene: THREE.Scene) {
+    const origin = id === 'origin';
+    const art = buildBiome(id);
+    const root = new THREE.Group();
+    const terrain = makeIsland(id);
+    const center = centerOf(id);
+    root.position.set(center.x, 0, center.z);
+    const turn = origin ? 0 : angleOf(id) + Math.PI;
+    art.group.rotation.y = turn;
+    root.add(terrain, art.group);
+    scene.add(root);
+    const horizon = new THREE.Group();
+    horizon.position.set(center.x, 0, center.z);
+    horizon.rotation.y = turn;
+    horizon.add(art.silhouette);
+    scene.add(horizon);
+    const bridge = origin ? undefined : makeBridge(id);
+    const mantle = origin ? undefined : makeMantle(id);
+    if (bridge && mantle) scene.add(bridge, mantle);
+    return { art, root, horizon, bridge, mantle, terrain, bloom: 0, impulse: 0, center, turn };
+}
+
+function waystone(id: Destination) {
+    const p = padOf(id);
+    const material = new THREE.MeshStandardMaterial({
+        color: atlas[id].accent,
+        roughness: 0.78,
+        emissive: atlas[id].accent,
+        emissiveIntensity: 0.1,
+    });
+    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.38, 0.09, 8), material);
+    stone.position.set(p.x, 0.045, p.z);
+    const arrow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 0.36, 3),
+        new THREE.MeshStandardMaterial({ color: '#fbe6b5' }),
+    );
+    arrow.rotation.x = Math.PI / 2;
+    arrow.position.y = 0.09;
+    stone.rotation.y = angleOf(id);
+    stone.add(arrow);
+    return stone;
+}
+
+export class World {
+    readonly session = new WorldSession();
+    readonly lands: Record<IslandId, ReturnType<typeof landing>>;
+    readonly stones: Record<Destination, ReturnType<typeof waystone>>;
+    overview = 0;
+    private reveal = 0;
+    private pad?: Destination;
+
+    constructor(scene: THREE.Scene) {
+        this.lands = Object.fromEntries(
+            islands.map((id) => [id, landing(id, scene)]),
+        ) as typeof this.lands;
+        this.stones = Object.fromEntries(
+            destinations.map((id) => [id, waystone(id)]),
+        ) as typeof this.stones;
+        scene.add(...Object.values(this.stones));
+        this.update(0, 0);
+    }
+
+    canWalk(x: number, z: number) {
+        const id = this.regionAt(x, z);
+        if (!id) return onBridge(x, z, this.session.ready);
+        const land = this.lands[id];
+        const dx = x - land.center.x,
+            dz = z - land.center.z;
+        const c = Math.cos(land.turn),
+            s = Math.sin(land.turn);
+        const lx = c * dx - s * dz,
+            lz = s * dx + c * dz;
+        return !(land.art.obstacles ?? []).some(
+            (o) => Math.hypot(lx - o.x, lz - o.z) < o.radius + 0.13,
+        );
+    }
+
+    regionAt(x: number, z: number) {
+        return standingIsland(x, z, this.session.ready, this.lands.origin.terrain.scale.x);
+    }
+    selectAt(x: number, z: number) {
+        if (!this.session.awakened) return;
+        const nearest = destinations.find((id) => {
+            const p = padOf(id);
+            return Math.hypot(x - p.x, z - p.z) < 0.56;
+        });
+        if (nearest === this.pad) return;
+        this.pad = nearest;
+        if (nearest && this.session.select(nearest)) return nearest;
+    }
+
+    pulse(id: IslandId, strength: number) {
+        this.lands[id].impulse = Math.min(1.3, Math.max(this.lands[id].impulse, strength));
+    }
+
+    pick(ray: THREE.Raycaster) {
+        const hits = ray.intersectObjects(
+            [...this.session.ready].map((id) => this.lands[id].terrain),
+            false,
+        );
+        return hits[0]?.object.userData.island as IslandId | undefined;
+    }
+
+    update(dt: number, time: number) {
+        this.session.advance(dt);
+        this.reveal = THREE.MathUtils.damp(this.reveal, this.session.awakened ? 1 : 0, 2.6, dt);
+        for (const id of islands) {
+            const land = this.lands[id];
+            const amount = this.session.fraction(id);
+            const ease = THREE.MathUtils.smootherstep(amount, 0, 1);
+            land.root.visible = amount > 0;
+            land.root.scale.setScalar(0.05 + 0.95 * ease);
+            land.root.position.y = -1.7 * (1 - ease);
+            if (land.bridge && land.mantle) {
+                land.bridge.visible = amount > 0;
+                const planet = THREE.MathUtils.smootherstep(this.overview, 0.32, 0.83);
+                land.mantle.visible = amount > 0 && planet > 0.001;
+                land.mantle.position.y = -1 - 10 * (1 - planet);
+                land.bridge.scale.set(1, 0.1 + 0.9 * ease, 0.01 + 0.99 * ease);
+                land.mantle.scale.setScalar(0.01 + 0.99 * ease);
+            }
+            land.horizon.visible = id !== 'origin' && this.reveal > 0.001 && ease < 0.96;
+            const silhouette = this.reveal * (1 - ease);
+            land.horizon.scale.setScalar(0.85 * silhouette);
+            land.horizon.position.y = -0.35 * (1 - silhouette);
+            land.bloom = THREE.MathUtils.damp(land.bloom, this.session.growth[id] / 5, 1.3, dt);
+            if (id === 'origin') {
+                const extent = 0.86 + 0.14 * land.bloom;
+                land.terrain.scale.set(extent, 0.9 + 0.1 * land.bloom, extent);
+            }
+            if (land.root.visible) land.art.update(time, land.bloom, land.impulse);
+            land.impulse *= Math.exp(-dt * 4.3);
+        }
+        for (const id of destinations) {
+            const stone = this.stones[id];
+            stone.visible = this.reveal > 0.008;
+            stone.scale.setScalar(this.reveal * (this.session.target === id ? 1.23 : 1));
+            stone.material.emissiveIntensity = this.session.target === id ? 0.6 : 0.08;
+        }
+    }
+}

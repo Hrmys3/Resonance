@@ -1,0 +1,202 @@
+{
+    "id": "classical",
+    "name": "Classical Garden",
+    "tonic": 7,
+    "modes": ["major", "natural-minor", "harmonic-minor"],
+    "bpm": 104,
+    "instrument": "strings",
+    "chordSizes": [3, 3, 3, 3, 4, 3, 3],
+    "register": 64,
+    "progressions": [
+        {
+            "label": "Garden cadence",
+            "degrees": [1, 4, 5, 1],
+            "beats": [2, 2, 2, 4]
+        },
+        {
+            "label": "Half cadence",
+            "degrees": [1, 6, 2, 5],
+            "beats": [2, 1, 1, 4]
+        },
+        {
+            "label": "Deceptive turn",
+            "degrees": [4, 5, 6, 2, 5, 1],
+            "beats": [2, 2, 2, 1, 1, 3]
+        }
+    ],
+    "expressions": {
+        "T": {
+            "label": "Minuet footing",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 57,
+            "held": false,
+            "steps": [
+                [0, 0, 0.88, 0.94],
+                [1, 1, 0.43, 0.62],
+                [1, 2, 0.43, 0.57],
+                [2, 1, 0.37, 0.51],
+                [2, 2, 0.37, 0.49]
+            ]
+        },
+        "Y": {
+            "label": "Imitative duet",
+            "source": "tonic",
+            "instrument": "strings",
+            "register": 64,
+            "held": false,
+            "steps": [
+                [0, 0, 0.39, 0.87],
+                [0.5, 2, 0.38, 0.78],
+                [1, 1, 0.86, 0.75],
+                [1, 7, 0.39, 0.74, "flute"],
+                [1.5, 9, 0.38, 0.69, "flute"],
+                [2, 8, 0.86, 0.66, "flute"]
+            ]
+        },
+        "U": {
+            "label": "Measured string crescendo",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 63,
+            "held": false,
+            "steps": [
+                [0, 1, 0.19, 0.28],
+                [0.25, 1, 0.19, 0.37],
+                [0.5, 1, 0.19, 0.47],
+                [0.75, 1, 0.19, 0.59],
+                [1, 1, 0.19, 0.7],
+                [1.25, 1, 0.19, 0.8],
+                [1.5, 1, 0.19, 0.9],
+                [1.75, 1, 0.55, 1]
+            ]
+        },
+        "I": {
+            "label": "Broken-chord bass",
+            "source": "chord",
+            "instrument": "piano",
+            "register": 48,
+            "held": false,
+            "steps": [
+                [0, 0, 0.36],
+                [0.5, 2, 0.28],
+                [1, 1, 0.35],
+                [1.5, 2, 0.38]
+            ]
+        },
+        "O": {
+            "label": "Upper turn",
+            "source": "scale",
+            "instrument": "flute",
+            "register": 73,
+            "held": false,
+            "steps": [
+                [0, 3, 0.2],
+                [0.25, 2, 0.22],
+                [0.5, 1, 0.2],
+                [0.75, 2, 0.65]
+            ]
+        },
+        "P": {
+            "label": "String answer",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 70,
+            "held": false,
+            "steps": [
+                [0, 2, 0.65],
+                [0.75, 1, 0.22],
+                [1, 0, 1.1]
+            ]
+        },
+        "G": {
+            "label": "Dotted fanfare",
+            "source": "chord",
+            "instrument": "brass",
+            "register": 61,
+            "held": false,
+            "steps": [
+                [0, 0, 0.54, 0.92],
+                [0.75, 0, 0.17, 0.72],
+                [1, 1, 0.41, 0.81],
+                [1.5, 2, 0.75, 0.98]
+            ]
+        },
+        "H": {
+            "label": "Rustic open drone",
+            "source": "tonic",
+            "instrument": "strings",
+            "register": 51,
+            "held": true,
+            "steps": [
+                [0, 0, 1, 0.6],
+                [0, 4, 1, 0.49]
+            ]
+        },
+        "J": {
+            "label": "Two slurred steps",
+            "source": "scale",
+            "instrument": "strings",
+            "register": 67,
+            "held": false,
+            "steps": [
+                [0, 1, 0.45],
+                [0.5, 2, 1]
+            ]
+        },
+        "K": {
+            "label": "Held inner third",
+            "source": "chord",
+            "instrument": "strings",
+            "register": 60,
+            "held": true,
+            "steps": [[0, 1, 1]]
+        },
+        "L": {
+            "label": "Pizzicato punctuation",
+            "source": "chord",
+            "instrument": "bass",
+            "register": 43,
+            "held": false,
+            "steps": [
+                [0, 0, 0.24],
+                [1, 2, 0.23],
+                [1.75, 0, 0.22]
+            ]
+        },
+        "B": {
+            "label": "Leaning appoggiatura",
+            "source": "scale",
+            "instrument": "flute",
+            "register": 68,
+            "held": false,
+            "steps": [
+                [0, -7, 1.45, 0.4, "strings"],
+                [0, 3, 0.52, 0.92],
+                [0.5, 2, 1.1, 0.7]
+            ]
+        },
+        "N": {
+            "label": "Cadential trill",
+            "source": "scale",
+            "instrument": "flute",
+            "register": 74,
+            "held": false,
+            "steps": [
+                [0, 0, 0.14],
+                [0.16, 1, 0.14],
+                [0.32, 0, 0.14],
+                [0.48, 1, 0.14],
+                [0.64, 0, 0.7]
+            ]
+        },
+        "M": {
+            "label": "Horn fifth",
+            "source": "chord",
+            "instrument": "brass",
+            "register": 57,
+            "held": true,
+            "steps": [[0, 2, 1]]
+        }
+    }
+}

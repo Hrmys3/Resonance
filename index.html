@@ -1,12 +1,82 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Resonance / 共鸣 · Build harmony. Grow your world.</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#cbd4bd" />
+        <title>Resonance — Explore Music. Shape a World.</title>
     </head>
-    <body data-experience="full">
-        <div id="app"></div>
-        <script type="module" src="/src/harmony.ts"></script>
+    <body>
+        <main id="experience" aria-label="Resonance interactive musical world">
+            <canvas
+                id="world"
+                aria-label="Three-dimensional musical islands"
+                tabindex="-1"
+            ></canvas>
+            <header>
+                <div class="wordmark"><span class="mark" aria-hidden="true">◉</span> RESONANCE</div>
+                <div id="toolbar" hidden>
+                    <button id="tuning" title="Change tonic and mode (Tab)">
+                        Tuning <kbd>Tab</kbd>
+                    </button>
+                    <button
+                        id="sound"
+                        aria-label="Mute instruments"
+                        title="Mute instruments"
+                        aria-pressed="false"
+                    >
+                        Sound on
+                    </button>
+                    <input
+                        id="volume"
+                        type="range"
+                        min="0"
+                        max="100"
+                        value="78"
+                        aria-label="Instrument volume"
+                    />
+                </div>
+            </header>
+            <section id="intro">
+                <div class="intro-line" aria-hidden="true"></div>
+                <h1>Resonance</h1>
+                <p>Explore Music.<br /><i>Shape a World.</i></p>
+                <button id="start" disabled>Preparing island…</button>
+            </section>
+            <div id="wayfinding" aria-hidden="true"></div>
+            <div id="announcement" role="status"></div>
+            <div id="place" hidden>
+                <span id="place-type">CURRENT ISLAND</span
+                ><strong id="place-name">Origin Island</strong>
+            </div>
+            <div id="keys" hidden>
+                <small>PLAY THE WORLD</small><span>1 – 0</span
+                ><span id="letters" hidden>I O P J K L N M</span>
+            </div>
+            <footer id="controls">
+                <span>W A S D <b>Move</b></span
+                ><span>Drag <b>Orbit</b></span
+                ><span>Scroll <b>Zoom</b></span>
+            </footer>
+            <div id="veil" aria-hidden="true"></div>
+            <dialog id="menu" aria-labelledby="menu-name">
+                <div class="menu-head">
+                    <small id="menu-place"></small
+                    ><button id="close" aria-label="Close tuning">×</button>
+                </div>
+                <h2 id="menu-name">Island tuning</h2>
+                <fieldset>
+                    <legend>Tonic</legend>
+                    <div id="tonics" class="choices"></div>
+                </fieldset>
+                <fieldset>
+                    <legend>Mode</legend>
+                    <div id="modes" class="choices"></div>
+                </fieldset>
+                <button id="done">Return to island</button>
+            </dialog>
+            <noscript>Enable JavaScript to enter Resonance.</noscript>
+        </main>
+        <script type="module" src="/src/diorama/main.ts"></script>
     </body>
 </html>

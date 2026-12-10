@@ -1,0 +1,28 @@
+{
+    "id": "origin",
+    "name": "Origin Island",
+    "tonic": 0,
+    "modes": ["major", "natural-minor"],
+    "bpm": 84,
+    "instrument": "piano",
+    "chordSizes": [3, 3, 3, 3, 3, 3, 3],
+    "register": 62,
+    "progressions": [
+        {
+            "label": "Homeward",
+            "degrees": [1, 5, 6, 4],
+            "beats": [2, 2, 2, 2]
+        },
+        {
+            "label": "Three stones",
+            "degrees": [1, 4, 5],
+            "beats": [2, 1, 3]
+        },
+        {
+            "label": "A quiet return",
+            "degrees": [6, 4, 1, 5],
+            "beats": [2, 2, 2, 2]
+        }
+    ],
+    "expressions": {}
+}
