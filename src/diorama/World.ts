@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildBiome } from './Art';
-import type { ConcertCue } from '../performance/ConcertAudio';
+import type { ConcertCue, PassagePlayback } from '../performance/ConcertAudio';
+import { PassageGround } from './PassageGround';
 import {
     extentOf,
     innerExtent,
@@ -20,6 +21,7 @@ import { WorldSession } from './WorldSession';
 function landing(id: IslandId, scene: THREE.Scene) {
     const origin = id === 'origin';
     const art = buildBiome(id);
+    const ground = new PassageGround(id, art.group);
     const root = new THREE.Group();
     const terrain = makeIsland(id);
     const center = centerOf(id);
@@ -39,6 +41,7 @@ function landing(id: IslandId, scene: THREE.Scene) {
     if (mantle) scene.add(mantle);
     return {
         art,
+        ground,
         root,
         horizon,
         bridge,
@@ -128,6 +131,12 @@ export class World {
     }
 
     strike(id: IslandId, cue: ConcertCue) {
+        if (cue.key === '8' || cue.key === '9' || cue.key === '0') {
+            this.lands[id].ground.strike(cue);
+            // Key 8 occupies the existing articulated detail; the other two light their own props.
+            if (cue.key === '8') this.pulse(id, 0.4 + 0.9 * cue.velocity);
+            return;
+        }
         if (/^[0-9]$/.test(cue.key)) {
             this.pulse(id, 0.4 + 0.9 * cue.velocity);
             return;
@@ -158,7 +167,13 @@ export class World {
         return hits[0]?.object.userData.island as IslandId | undefined;
     }
 
-    update(dt: number, time: number, region?: IslandId, held?: { midi: number; strength: number }) {
+    update(
+        dt: number,
+        time: number,
+        region?: IslandId,
+        held?: { midi: number; strength: number },
+        passages: readonly PassagePlayback[] = [],
+    ) {
         if (region && held) {
             const decay = 4;
             const weight = (0.82 * held.strength) ** 2 * (1 - Math.exp(-dt * decay));
@@ -179,6 +194,7 @@ export class World {
         this.overviewScale = extent / innerExtent;
         for (const id of islands) {
             const land = this.lands[id];
+            land.ground.update(passages);
             const amount = this.session.fraction(id);
             const ease = THREE.MathUtils.smootherstep(amount, 0, 1);
             land.root.visible = amount > 0;

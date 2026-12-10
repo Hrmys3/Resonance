@@ -1,4 +1,5 @@
 import type { Arrangement, HarmonySpan, Instrument, PerformanceNote } from './Arrangement.ts';
+import type { RegionId } from './Profiles.ts';
 import bank from '../../assets/manifest/performance-samples.json' with { type: 'json' };
 
 interface Sample {
@@ -10,6 +11,27 @@ interface Sample {
     loopEnd?: number;
 }
 
+export interface PassagePlayback {
+    key: '8' | '9' | '0';
+    region: RegionId;
+    start: number;
+    elapsed: number;
+    duration: number;
+    beatSeconds: number;
+    strength: number;
+}
+
+interface PassageInstance {
+    key: PassagePlayback['key'];
+    region: RegionId;
+    duration: number;
+    beatSeconds: number;
+    scoreEnd: number;
+    presentedStart?: number;
+    releaseAt: number;
+    releaseDuration: number;
+}
+
 interface Part {
     key: string;
     held: boolean;
@@ -19,6 +41,7 @@ interface Part {
     began: number;
     until: number;
     pan: number;
+    passage?: PassageInstance;
     tapGate?: number;
     onStart?: (at: number) => void;
 }
@@ -65,6 +88,11 @@ export interface ConcertCue {
 const lookAhead = 0.14;
 export const voiceLimit = 48;
 const releaseTime = 0.19;
+const passageTravelFade = 0.6;
+const passageRestartFade = 0.16;
+const passageAfterglow = 0.48;
+const singlePassageGain = 0.82;
+const noPassages: readonly PassagePlayback[] = [];
 // DynamicsCompressorNode inserts a fixed 6 ms look-ahead in the master signal path.
 const compressorDelay = 0.006;
 const samples: readonly Sample[] = bank.samples;
@@ -121,6 +149,9 @@ export class ConcertAudio {
     private context?: BaseAudioContext;
     private bus?: GainNode;
     private master?: GainNode;
+    private accompaniment?: GainNode;
+    private accompanimentLayers = 0;
+    private illuminated = new Map<string, PassageInstance>();
     private buffers = new Map<string, AudioBuffer>();
     private waves = new Map<string, PeriodicWave>();
     private parts = new Map<string, Part>();
@@ -174,6 +205,9 @@ export class ConcertAudio {
 
     private connect(context: BaseAudioContext) {
         this.bus = context.createGain();
+        this.accompaniment = context.createGain();
+        this.accompaniment.gain.value = singlePassageGain;
+        this.accompaniment.connect(this.bus);
         const reverb = context.createConvolver();
         reverb.buffer = roomImpulse(context);
         const wet = context.createGain();
@@ -219,8 +253,22 @@ export class ConcertAudio {
     }
 
     private part(key: string, arrangement: Arrangement, at: number, pan: number): Part {
+        const score = arrangement.passage;
+        const passage: PassageInstance | undefined =
+            score && (key === '8' || key === '9' || key === '0')
+                ? {
+                      key,
+                      region: score.region,
+                      duration: score.duration,
+                      beatSeconds: score.beatSeconds,
+                      scoreEnd: at + score.duration,
+                      releaseAt: Infinity,
+                      releaseDuration: 0,
+                  }
+                : undefined;
         return {
             key,
+            passage,
             held: arrangement.held,
             harmony: arrangement.harmony,
             began: at,
@@ -238,7 +286,7 @@ export class ConcertAudio {
         this.update();
         this.discardPending(key);
         const previous = this.parts.get(key);
-        if (previous) this.cut(previous, now, 0.06);
+        if (previous) this.cut(previous, now, previous.passage ? passageRestartFade : 0.06);
         this.parts.delete(key);
         this.parts.set(key, this.part(key, arrangement, now, pan));
         this.update();
@@ -326,8 +374,13 @@ export class ConcertAudio {
         }
         this.generation++;
         for (const key of this.pending.keys()) this.discardPending(key);
-        for (const part of this.parts.values()) this.cut(part, this.currentTime, releaseTime);
+        for (const part of this.parts.values()) {
+            this.cut(part, this.currentTime, part.passage ? passageTravelFade : releaseTime);
+        }
         this.parts.clear();
+        this.accompanimentLayers = 0;
+        if (this.disposed || !this.context || !playbackRunning(this.context))
+            this.illuminated.clear();
         this.cues = [];
         for (const voice of this.voices) voice.releaseAt = -Infinity;
         if (this.clock) clearInterval(this.clock);
@@ -363,6 +416,10 @@ export class ConcertAudio {
     private cut(part: Part, at: number, tail: number) {
         if (at > part.until) return;
         part.until = at;
+        if (part.passage) {
+            part.passage.releaseAt = at;
+            part.passage.releaseDuration = tail;
+        }
         this.cues = this.cues.filter(
             (item) => item.voice.part !== part || !this.sameOrLater(item.at, at),
         );
@@ -440,7 +497,9 @@ export class ConcertAudio {
             }
             request.staged = part;
             const previous = this.parts.get(request.key);
-            if (previous) this.cut(previous, request.at, 0.06);
+            if (previous) {
+                this.cut(previous, request.at, previous.passage ? passageRestartFade : 0.06);
+            }
         }
         for (const part of this.parts.values()) this.scheduleNotes(part, now, horizon);
         for (const request of this.pending.values()) {
@@ -455,6 +514,7 @@ export class ConcertAudio {
             this.pending.delete(request.key);
         }
 
+        this.mixPassages(now);
         this.presentCues(now);
 
         for (const [key, part] of this.parts) {
@@ -471,6 +531,22 @@ export class ConcertAudio {
         }
     }
 
+    private mixPassages(now: number) {
+        let count = 0;
+        for (const part of this.parts.values()) {
+            if (part.passage && now < Math.min(part.until, part.passage.scoreEnd)) count++;
+        }
+        if (count === this.accompanimentLayers) return;
+        this.accompanimentLayers = count;
+        if (count > 0) {
+            this.accompaniment?.gain.setTargetAtTime(
+                singlePassageGain / Math.sqrt(count),
+                now,
+                0.09,
+            );
+        }
+    }
+
     private presentCues(now: number) {
         // A delayed JS wake-up can cover several onsets. Deliver each at most once and in
         // musical order; Web Audio has already taken care of their sample-accurate attacks.
@@ -480,6 +556,11 @@ export class ConcertAudio {
         this.cues = this.cues.filter((item) => item.at > presented);
         due.sort((a, b) => a.at - b.at || launchOrder(a.cue.key) - launchOrder(b.cue.key));
         for (const { at, voice, cue } of due) {
+            const passage = voice.part.passage;
+            if (passage && passage.presentedStart === undefined) {
+                passage.presentedStart = at;
+                this.illuminated.set(passage.region + '/' + passage.key, passage);
+            }
             const started = voice.part.onStart;
             voice.part.onStart = undefined;
             started?.(at);
@@ -546,7 +627,8 @@ export class ConcertAudio {
                 const onlyAttack =
                     firstAttacks.get(voice.part) === 1 &&
                     voice.start === voice.part.began + voice.part.notes[0].start;
-                const rank = onlyAttack && voice.start >= start ? 1 : 0;
+                const protectsAttack = onlyAttack && voice.start >= start;
+                const rank = (protectsAttack ? 2 : 0) + (voice.part.passage ? 0 : 1);
                 if (!victim || rank < bestRank || (rank === bestRank && voice.end < victim.end)) {
                     victim = voice;
                     bestRank = rank;
@@ -590,7 +672,7 @@ export class ConcertAudio {
         }
         if (color) source.connect(color).connect(envelope);
         else source.connect(envelope);
-        envelope.connect(panner).connect(this.bus!);
+        envelope.connect(panner).connect(part.passage ? this.accompaniment! : this.bus!);
         const peak = Math.min(start + attack, end);
         envelope.gain.setValueAtTime(0, start);
         envelope.gain.linearRampToValueAtTime(level, peak);
@@ -714,6 +796,38 @@ export class ConcertAudio {
         return this.harmonyAt(this.currentTime);
     }
 
+    /** One output-clock envelope per sounding region/key, including its release on the old island. */
+    get presentedPassages(): readonly PassagePlayback[] {
+        if (!this.context || this.illuminated.size === 0) return noPassages;
+        const now = this.presentationTime(this.currentTime);
+        const result: PassagePlayback[] = [];
+        for (const [id, part] of this.illuminated) {
+            const natural = (part.scoreEnd + passageAfterglow - now) / passageAfterglow;
+            const release =
+                now < part.releaseAt
+                    ? 1
+                    : part.releaseDuration > 0
+                      ? 1 - (now - part.releaseAt) / part.releaseDuration
+                      : 0;
+            const strength = Math.min(1, natural, release);
+            if (strength <= 0) {
+                this.illuminated.delete(id);
+                continue;
+            }
+            const start = part.presentedStart!;
+            result.push({
+                key: part.key,
+                region: part.region,
+                start,
+                elapsed: Math.max(0, now - start),
+                duration: part.duration,
+                beatSeconds: part.beatSeconds,
+                strength,
+            });
+        }
+        return result;
+    }
+
     /** Pitch center and intensity of sustained expression voices that have reached their onset. */
     get heldExpression() {
         if (!this.context) return undefined;
@@ -770,14 +884,24 @@ export class ConcertAudio {
     }
 
     dispose() {
+        if (this.disposed) return;
         this.disposed = true;
         if (this.listeningForState)
             this.context?.removeEventListener('statechange', this.stateChanged);
         this.releaseAll();
         if (this.clock) clearInterval(this.clock);
+        this.accompaniment?.disconnect();
         this.bus?.disconnect();
         this.master?.disconnect();
         this.buffers.clear();
-        if (this.context && 'close' in this.context) void (this.context as AudioContext).close();
+        const context = this.context;
+        if (
+            context &&
+            !('startRendering' in context) &&
+            context.state !== 'closed' &&
+            'close' in context
+        ) {
+            void (context as AudioContext).close();
+        }
     }
 }

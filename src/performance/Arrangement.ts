@@ -9,6 +9,8 @@ import {
     type RegionId,
 } from './Profiles.ts';
 
+import { arrangePassage } from './Passages.ts';
+
 export type { Instrument } from './Profiles.ts';
 export interface PerformanceNote {
     midi: number;
@@ -16,6 +18,7 @@ export interface PerformanceNote {
     duration: number;
     velocity: number;
     instrument: Instrument;
+    role?: 'harmony' | 'melody' | 'bass' | 'rhythm';
 }
 export interface HarmonySpan {
     start: number;
@@ -24,6 +27,7 @@ export interface HarmonySpan {
     voicing: number[];
 }
 export interface Arrangement {
+    passage?: { region: RegionId; duration: number; beatSeconds: number };
     harmony?: HarmonySpan[];
     held: boolean;
     degree: number;
@@ -260,49 +264,13 @@ export function arrange(
     }
     const sequenceIndex = ['8', '9', '0'].indexOf(key);
     if (sequenceIndex !== -1) {
-        const sequence = profile.progressions[sequenceIndex];
-        const notes: PerformanceNote[] = [];
         let previous = context.previous;
-        let start = 0;
-        const timeline: HarmonySpan[] = [];
-        for (const [index, slot] of sequence.degrees.entries()) {
-            const harmony = degreeChord(profile, tonic, mode, slot);
-            const voices = voiceChord(harmony, profile.register, { previous, activeNotes: active });
-            const span = sequence.beats[index] * beat;
-            previous = voices;
-            timeline.push({ start, end: start + span, degree: slot, voicing: voices });
-            for (const stroke of profile.strokes) {
-                const bass = stroke.part === 'bass';
-                const upper = voices.filter((n) => n % 12 !== harmony[0] % 12);
-                const pitches = bass
-                    ? [nearestOctave(harmony[0], 43)]
-                    : stroke.part === 'top'
-                      ? [voices.at(-1)!]
-                      : stroke.part === 'upper'
-                        ? upper
-                        : voices;
-                const instrument = bass ? (profile.bassInstrument ?? 'bass') : profile.instrument;
-                const velocity =
-                    stroke.velocity / (Math.sqrt(pitches.length) * (1 + 0.026 * active.length));
-                for (const midi of pitches)
-                    notes.push({
-                        midi,
-                        start: start + span * stroke.beat,
-                        duration: span * stroke.length,
-                        velocity,
-                        instrument,
-                    });
-            }
-            start += span;
-        }
-        return {
-            held: false,
-            degree: sequence.degrees[0],
-            voicing: timeline[0].voicing,
-            harmony: timeline,
-            label: sequence.label,
-            notes,
-        };
+        return arrangePassage(profile, sequenceIndex, tonic, mode, active, (slot) => {
+            const chord = degreeChord(profile, tonic, mode, slot);
+            const voicing = voiceChord(chord, profile.register, { previous, activeNotes: active });
+            previous = voicing;
+            return { chord, voicing };
+        });
     }
     const expression = profile.expressions[key as ExpressionKey];
     if (!Object.hasOwn(profile.expressions, key) || !expression) return;

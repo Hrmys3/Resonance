@@ -1,0 +1,177 @@
+{
+    "original": [
+        {
+            "title": "First light on the ridge",
+            "changes": [4, 2, 2, 4, 4, 2, 2, 8],
+            "form": ["call", "space", "reply", "call", "space", "reply", "cadence"],
+            "lead": "brass",
+            "response": "strings",
+            "register": 68,
+            "call": [
+                [0.0, 0, 1.5],
+                [2.0, 4, 1.75]
+            ],
+            "reply": [
+                [0.5, 2, 1.5],
+                [2.5, 1, 1.25]
+            ],
+            "cadence": [
+                [0.0, 4, 1.25],
+                [1.75, 2, 0.75],
+                [2.75, 0, 1.25]
+            ],
+            "bass": [[0.0, 0, 3.083333]],
+            "harmony": [[1.0, 2.458333]],
+            "percussion": []
+        },
+        {
+            "title": "Crosswind at the span",
+            "changes": [4, 4, 2, 2, 4, 2, 2, 4, 2, 2, 2, 2],
+            "form": ["call", "call", "reply", "space", "reply", "space", "call", "cadence"],
+            "lead": "strings",
+            "response": "flute",
+            "register": 73,
+            "call": [
+                [0.0, 0, 0.625],
+                [1.0, 2, 0.625],
+                [2.0, 1, 0.625],
+                [3.0, 4, 0.666667]
+            ],
+            "reply": [
+                [0.5, 4, 1.416667],
+                [2.5, 3, 1.083333]
+            ],
+            "cadence": [
+                [0.0, 2, 1.166667],
+                [1.5, 1, 0.833333],
+                [2.75, 4, 1.25]
+            ],
+            "bass": [
+                [0.0, 0, 1.125],
+                [2.0, 2, 0.833333]
+            ],
+            "harmony": [
+                [0.5, 0.958333],
+                [2.5, 1.0]
+            ],
+            "percussion": []
+        },
+        {
+            "title": "Beyond the cut",
+            "changes": [2, 2, 2, 4, 2, 2, 2, 4, 2, 2, 2, 2],
+            "form": ["call", "space", "reply", "space", "call", "reply", "cadence"],
+            "lead": "flute",
+            "response": "brass",
+            "register": 66,
+            "call": [
+                [1.0, 4, 1.208333],
+                [2.75, 2, 1.0]
+            ],
+            "reply": [
+                [0.0, 0, 1.0],
+                [1.5, 2, 0.708333],
+                [2.5, 3, 0.75]
+            ],
+            "cadence": [
+                [0.0, 2, 1.25],
+                [2.0, 0, 2.0]
+            ],
+            "bass": [
+                [0.0, 0, 2.125],
+                [3.0, 1, 0.5]
+            ],
+            "harmony": [[1.5, 1.833333]],
+            "percussion": []
+        }
+    ],
+    "chamber-suspense": [
+        {
+            "title": "A held breath behind glass",
+            "changes": [4, 2, 4, 2, 4, 4, 2, 4, 2, 4],
+            "form": ["call", "space", "reply", "call", "space", "reply", "call", "cadence"],
+            "lead": "strings",
+            "response": "strings",
+            "register": 67,
+            "call": [
+                [0.0, 0, 1.541667],
+                [2.0, 1, 1.416667]
+            ],
+            "reply": [
+                [0.5, 3, 0.375],
+                [1.25, 2, 0.416667],
+                [2.25, 1, 0.916667]
+            ],
+            "cadence": [
+                [0.0, 1, 1.166667],
+                [1.75, 2, 0.666667],
+                [2.75, 0, 1.25]
+            ],
+            "bass": [[0.0, 0, 2.291667]],
+            "harmony": [
+                [0.75, 1.583333],
+                [3.0, 0.625]
+            ],
+            "percussion": []
+        },
+        {
+            "title": "Between two shadows",
+            "changes": [4, 2, 2, 4, 4, 2, 2, 4, 2, 2, 2, 2],
+            "form": ["call", "reply", "space", "space", "reply", "call", "reply", "cadence"],
+            "lead": "strings",
+            "response": "strings",
+            "register": 74,
+            "call": [
+                [0.0, 4, 0.375],
+                [0.5, 4, 0.375],
+                [1.5, 3, 0.5],
+                [2.75, 2, 0.625]
+            ],
+            "reply": [
+                [0.75, 2, 1.25],
+                [2.5, 1, 1.0]
+            ],
+            "cadence": [
+                [0.5, 3, 0.583333],
+                [1.5, 2, 0.708333],
+                [2.5, 4, 1.5]
+            ],
+            "bass": [
+                [0.0, 0, 1.125],
+                [2.5, 2, 0.666667]
+            ],
+            "harmony": [
+                [0.5, 0.416667],
+                [2.0, 0.791667]
+            ],
+            "percussion": []
+        },
+        {
+            "title": "An empty frame",
+            "changes": [2, 2, 4, 2, 4, 2, 2, 4, 2, 4],
+            "form": ["call", "space", "call", "reply", "space", "reply", "cadence"],
+            "lead": "strings",
+            "response": "strings",
+            "register": 65,
+            "call": [
+                [0.5, 0, 1.0],
+                [2.0, 2, 1.166667]
+            ],
+            "reply": [
+                [0.0, 4, 0.625],
+                [1.0, 3, 0.5],
+                [2.25, 1, 0.916667]
+            ],
+            "cadence": [
+                [0.0, 3, 0.916667],
+                [1.5, 1, 0.625],
+                [2.25, 0, 1.75]
+            ],
+            "bass": [
+                [0.0, 0, 1.791667],
+                [3.0, 1, 0.416667]
+            ],
+            "harmony": [[1.25, 1.291667]],
+            "percussion": []
+        }
+    ]
+}

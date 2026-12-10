@@ -293,7 +293,14 @@ function begin() {
             keyboard.enabled = true;
         }
         world.overview = pilot.overview;
-        world.update(Math.min(0.4, elapsed), now / 1000, keyboard.region, audio.heldExpression);
+        const passages = audio.presentedPassages;
+        world.update(
+            Math.min(0.4, elapsed),
+            now / 1000,
+            keyboard.region,
+            audio.heldExpression,
+            passages,
+        );
         pilot.overviewScale = world.overviewScale;
         pilot.step(dt, now / 1000, walk);
         const pos = pilot.position;
@@ -361,6 +368,7 @@ function begin() {
                 region: keyboard.region,
                 performed,
                 performedByKey,
+                passages,
                 playedKeys: [...(inspectedCues?.get(keyboard.region) ?? [])],
                 position: [pos.x, pos.z],
                 camera: [camera.position.x, camera.position.z],

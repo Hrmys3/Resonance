@@ -100,6 +100,7 @@ export interface Stroke {
 }
 
 export interface Profile {
+    styleId?: string;
     id: RegionId;
     name: string;
     tonic: number;

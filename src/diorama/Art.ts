@@ -62,8 +62,8 @@ export function buildBiome(id: BiomeArtId) {
                 break;
             case 'lamp':
                 if (lampMaterial) {
-                    lampMaterial.emissive.set('#edb36b').offsetHSL(contour * 0.035, 0, 0);
-                    lampMaterial.emissiveIntensity = 0.1 + energy * 1.3;
+                    response.material.emissive.set('#edb36b').offsetHSL(contour * 0.035, 0, 0);
+                    response.material.emissiveIntensity = 0.1 + energy * 1.3;
                 }
                 break;
             case 'chair':

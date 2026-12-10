@@ -38,6 +38,7 @@ for (const { region, id, name, originalName, expressions, ...settings } of score
             profile: {
                 ...original,
                 ...settings,
+                styleId: id,
                 expressions: { ...original.expressions, ...expressions },
             },
         },

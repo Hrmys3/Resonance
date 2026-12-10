@@ -1,0 +1,100 @@
+{
+    "original": [
+        {
+            "title": "A path past the olive tree",
+            "changes": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+            "form": ["call", "space", "reply", "call", "space", "call", "reply", "cadence"],
+            "lead": "piano",
+            "response": "flute",
+            "register": 67,
+            "call": [
+                [0.0, 0, 0.75],
+                [1.0, 2, 0.833333],
+                [2.5, 4, 0.916667]
+            ],
+            "reply": [
+                [0.5, 4, 0.5],
+                [1.25, 3, 0.416667],
+                [2.0, 2, 1.166667]
+            ],
+            "cadence": [
+                [0.0, 2, 0.916667],
+                [1.5, 1, 0.666667],
+                [2.5, 0, 1.5]
+            ],
+            "bass": [
+                [0.0, 0, 1.5],
+                [2.5, 2, 0.583333]
+            ],
+            "harmony": [[1.0, 1.25]],
+            "percussion": []
+        },
+        {
+            "title": "Three stones in the stream",
+            "changes": [2, 2, 4, 2, 2, 4, 2, 2, 4, 4, 2, 6],
+            "form": [
+                "call",
+                "call",
+                "space",
+                "reply",
+                "space",
+                "reply",
+                "call",
+                "reply",
+                "cadence"
+            ],
+            "lead": "flute",
+            "response": "piano",
+            "register": 72,
+            "call": [
+                [0.5, 4, 0.583333],
+                [1.333333, 2, 0.583333],
+                [2.166667, 1, 1.166667]
+            ],
+            "reply": [
+                [0.0, 0, 0.5],
+                [0.833333, 2, 0.416667],
+                [1.75, 3, 0.5],
+                [2.75, 2, 0.5]
+            ],
+            "cadence": [
+                [0.5, 3, 0.666667],
+                [1.333333, 2, 0.5],
+                [2.0, 0, 2.0]
+            ],
+            "bass": [
+                [0.0, 0, 0.791667],
+                [2.0, 2, 0.833333]
+            ],
+            "harmony": [
+                [0.5, 0.5],
+                [2.833333, 0.833333]
+            ],
+            "percussion": []
+        },
+        {
+            "title": "After the last footstep",
+            "changes": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+            "form": ["call", "space", "reply", "space", "call", "reply", "space", "cadence"],
+            "lead": "strings",
+            "response": "piano",
+            "register": 65,
+            "call": [
+                [0.0, 2, 1.75],
+                [2.5, 1, 1.0]
+            ],
+            "reply": [
+                [1.0, 4, 0.666667],
+                [2.0, 3, 0.416667],
+                [2.75, 0, 0.916667]
+            ],
+            "cadence": [
+                [0.0, 4, 1.5],
+                [2.0, 2, 2.0]
+            ],
+            "bass": [[0.0, 0, 1.958333]],
+            "harmony": [[1.5, 1.916667]],
+            "percussion": []
+        }
+    ]
+}
