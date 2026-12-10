@@ -207,10 +207,30 @@ footer b {
     align-items: center;
     transition: opacity 1.1s;
     background: #eaecdaaf;
-    padding: 8px 14px;
+    padding: 8px 16px;
     border-radius: 24px;
     font-size: 12px;
     white-space: nowrap;
+}
+.key-guide {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    text-align: center;
+}
+#origin-keys {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+#origin-keys > div {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    text-align: center;
+}
+#regional-keys {
+    text-align: center;
 }
 #letters {
     display: grid;
@@ -219,12 +239,14 @@ footer b {
     padding-left: 12px;
     font: 500 11px/1.1 "Avenir Next", "Segoe UI", sans-serif;
     letter-spacing: 0.08em;
+    justify-items: start;
+    text-align: left;
 }
 #letters span:nth-child(2) {
-    padding-left: 1ch;
+    padding-left: 0.5ch;
 }
 #letters span:nth-child(3) {
-    padding-left: 2ch;
+    padding-left: 0.9ch;
 }
 #keys.faded {
     opacity: 0;
@@ -359,6 +381,11 @@ legend {
     }
     #volume {
         display: none;
+    }
+}
+@media (max-width: 520px) {
+    #keys {
+        bottom: 65px;
     }
 }
 @media (max-aspect-ratio: 1/1) {

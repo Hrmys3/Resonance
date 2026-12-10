@@ -103,6 +103,8 @@ function begin() {
         announcement.classList.add('show');
         noticeUntil = performance.now() + seconds * 1000;
     };
+    const originKeys = element('origin-keys');
+    const regionalKeys = element('regional-keys');
     const letters = element('letters');
     letters.replaceChildren(
         ...expressionRows.map((row) => {
@@ -112,7 +114,10 @@ function begin() {
         }),
     );
     function showHint() {
-        letters.hidden = keyboard.region === 'origin';
+        const atOrigin = keyboard.region === 'origin';
+        originKeys.hidden = !atOrigin;
+        regionalKeys.hidden = atOrigin;
+        letters.hidden = atOrigin;
         hint.hidden = false;
         hint.classList.remove('faded');
         hintUntil = performance.now() + 8000;
