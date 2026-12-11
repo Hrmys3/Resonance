@@ -104,6 +104,7 @@ function begin() {
         noticeUntil = performance.now() + seconds * 1000;
     };
     const originKeys = element('origin-keys');
+    const originPrompt = element('origin-prompt');
     const regionalKeys = element('regional-keys');
     const letters = element('letters');
     letters.replaceChildren(
@@ -116,6 +117,7 @@ function begin() {
     function showHint() {
         const atOrigin = keyboard.region === 'origin';
         originKeys.hidden = !atOrigin;
+        originPrompt.hidden = !atOrigin;
         regionalKeys.hidden = atOrigin;
         letters.hidden = atOrigin;
         hint.hidden = false;
